@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智慧教室座位管理系統</title>
+<meta name="description" content="教室座位安排工具：自訂行列與名單、隨機排座、視力與身高提醒、列印座位表。資料只存在本機。">
+<style>
+:root{--primary:#2563eb;--purple:#7c3aed;--success:#15803d;--danger:#b91c1c;--warning:#b45309;--dark:#1e293b;--line:#dbe3ee;--muted:#5b6b82;--sidebar:400px}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;margin:0;display:flex;height:100dvh;background:#e6ecf5;color:var(--dark)}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.sidebar{width:var(--sidebar);max-width:92vw;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:relative;z-index:20;flex-shrink:0;transition:margin .3s}
+.sidebar.collapsed{margin-left:calc(var(--sidebar) * -1)}
+.toggle-btn{position:absolute;right:-34px;top:14px;width:34px;height:44px;background:var(--primary);color:#fff;border:0;border-radius:0 10px 10px 0;cursor:pointer;font-weight:800;box-shadow:2px 0 8px rgba(0,0,0,.2)}
+.topbar{padding:14px 18px 4px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back-link{color:var(--primary);font-weight:700;text-decoration:none}
+.topbar h1{font-size:1.05rem;margin:0}
+.tabs{display:flex;background:#eef2f7;margin:10px 14px 0;border-radius:12px;padding:4px;flex-shrink:0}
+.tab-btn{flex:1;padding:10px;border:0;border-radius:9px;cursor:pointer;font:inherit;font-weight:700;background:transparent;color:var(--muted)}
+.tab-btn.active{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tab-content{flex:1;overflow-y:auto;padding:16px;display:none}
+.tab-content.active{display:block}
+.form-group{margin-bottom:14px;background:#fbfcfe;padding:14px;border:1px solid var(--line);border-radius:12px}
+.form-group>label,.form-group>span.lab{display:block;margin-bottom:8px;font-weight:800;font-size:.92rem}
+input[type=number],input[type=text],select,textarea{width:100%;padding:9px;border:1px solid #c3cede;border-radius:9px;font:inherit;background:#fff}
+.inline{display:flex;gap:8px;align-items:center}.inline input{width:76px;text-align:center}
+.hint{font-size:.82rem;color:var(--muted);line-height:1.6;margin-top:6px}
+.mode-switch{display:flex;gap:6px;margin-bottom:10px}
+.mode-btn{flex:1;padding:9px;font:inherit;font-size:.9rem;cursor:pointer;border:1px solid var(--primary);background:#fff;color:var(--primary);border-radius:9px;font-weight:700}
+.mode-btn.active{background:var(--primary);color:#fff}
+.visual-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px}
+.visual-table th{background:#eef2f7;padding:7px 3px;border-bottom:2px solid var(--line)}
+.visual-table td{padding:3px;border-bottom:1px solid #edf2f7}
+.visual-table input,.visual-table select{padding:5px}
+button.main-btn{background:var(--primary);color:#fff;border:0;padding:11px;width:100%;border-radius:10px;cursor:pointer;font:inherit;font-weight:800;margin-bottom:8px}
+button.main-btn:hover{filter:brightness(1.08)}
+.btn-green{background:var(--success)!important}.btn-red{background:var(--danger)!important}.btn-purple{background:var(--purple)!important}.btn-ghost{background:#fff!important;color:var(--primary)!important;border:1px solid var(--primary)!important}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.student-item{background:#fff;padding:10px 34px 10px 12px;border-radius:10px;margin-bottom:8px;border:1px solid var(--line);border-left:4px solid var(--primary);font-size:.88rem;position:relative}
+.student-item.seated{border-left-color:var(--success);opacity:.75}
+.btn-del-stu{position:absolute;right:6px;top:6px;color:var(--danger);background:none;border:0;cursor:pointer;font-weight:800;padding:4px 6px}
+.main-view{flex:1;display:flex;flex-direction:column;align-items:center;padding:26px 18px;overflow:auto}
+.classroom{background:#fff;padding:34px;border-radius:18px;box-shadow:0 14px 40px rgba(15,35,70,.14);display:flex;flex-direction:column;align-items:center;max-width:100%}
+.blackboard{width:min(560px,80%);min-height:52px;background:var(--dark);color:#fff;display:flex;justify-content:center;align-items:center;border:4px solid #64748b;border-radius:8px;margin-bottom:30px;font-weight:800;letter-spacing:6px;font-size:1.1rem;text-align:center;padding:6px}
+.stats-line{color:var(--muted);font-weight:700;margin:-14px 0 18px;text-align:center}
+.seating-grid{display:grid;gap:12px;max-width:100%}
+.seat{width:92px;height:92px;border:2px dashed #aebdd2;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer;position:relative;font:inherit;transition:transform .15s,box-shadow .15s;padding:4px;text-align:center}
+.seat.occupied{border-style:solid;border-color:#7d8ea8}
+.seat:hover{transform:scale(1.05);z-index:2;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.seat-num{font-size:.72rem;color:#475569}
+.seat-name{font-size:1.12rem;font-weight:800;margin-top:2px;word-break:break-all;line-height:1.2}
+.seat-role{color:#c2410c;font-weight:800;font-size:.72rem;margin-top:2px}
+.seat-empty{color:#8a9bb3;font-weight:700}
+.warning-v{border:3px solid var(--danger)!important;box-shadow:0 0 10px rgba(185,28,28,.45)}
+.warning-h{border:3px solid #f59e0b!important;box-shadow:0 0 10px rgba(245,158,11,.45)}
+.warning-c{border:3px solid #9333ea!important;animation:blink 1s infinite}
+@keyframes blink{50%{background:#fef3c7}}
+.g-col-0{background:#e3f2fd}.g-col-1{background:#f1f8e9}.g-col-2{background:#fff3e0}.g-col-3{background:#fce4ec}.g-col-4{background:#f3e5f5}.g-col-5{background:#e0f2f1}.g-col-6{background:#fff9c4}
+dialog{border:1px solid var(--line);border-radius:16px;padding:24px;width:min(360px,92vw);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+dialog h2{margin-top:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:#0f172a;color:#fff;padding:11px 22px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){
+  .sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;box-shadow:8px 0 30px rgba(0,0,0,.2)}
+  .sidebar.collapsed{margin-left:-92vw}
+  .classroom{padding:20px 12px}
+  .seat{width:74px;height:78px}.seat-name{font-size:.98rem}
+}
+@media print{
+  .sidebar,.no-print,.toast{display:none!important}
+  body{background:#fff;display:block;height:auto}
+  .main-view{padding:0;overflow:visible}
+  .classroom{box-shadow:none;width:100%;padding:0}
+  .seat{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar" aria-label="座位設定面板">
+  <button class="toggle-btn no-print" id="toggleBtn" type="button" aria-label="收合或展開設定面板" aria-expanded="true">◀</button>
+  <div class="topbar">
+    <a class="back-link" href="../../">← 回到中央頁</a>
+    <h1>🪑 座位管理</h1>
+  </div>
+  <div class="tabs no-print" role="tablist" aria-label="設定分頁">
+    <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="config">⚙️ 全域設定</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="students">👥 建立名單</button>
+  </div>
+
+  <section id="config-tab" class="tab-content active">
+    <div class="form-group">
+      <span class="lab">1. 教室座位排列（列 × 行）</span>
+      <div class="inline">
+        <input type="number" id="rows" value="4" min="1" max="12" aria-label="列數"> 列
+        <span aria-hidden="true">×</span>
+        <input type="number" id="cols" value="6" min="1" max="12" aria-label="行數"> 行
+      </div>
+      <div class="hint">列＝前後排數（第 1 列最靠近黑板），行＝左右排數。各 1–12，總座位上限 144。改小版面時，超出範圍的入座會自動移除。</div>
+    </div>
+    <div class="form-group">
+      <span class="lab">2. 組別區塊（自動上色）</span>
+      <div class="inline">
+        <input type="number" id="groupRow" value="2" min="1" max="12" aria-label="每組列數"> 列
+        <span aria-hidden="true">×</span>
+        <input type="number" id="groupCol" value="2" min="1" max="12" aria-label="每組行數"> 行一組
+      </div>
+    </div>
+    <button class="main-btn" type="button" id="applyGrid">🔄 更新座位網格</button>
+    <div class="btn-row">
+      <button class="main-btn btn-purple" type="button" id="shuffleBtn">🎲 隨機排座</button>
+      <button class="main-btn btn-ghost" type="button" id="sequentialBtn">依座號入座</button>
+    </div>
+    <div class="form-group hint" style="color:var(--dark)">
+      <b>提醒圖示：</b><br>
+      <span style="color:#b91c1c">■</span> 近視坐太後排（紅框）<br>
+      <span style="color:#f59e0b">■</span> 身高與前後排不符（黃框）<br>
+      <span style="color:#9333ea">■</span> 不合的同學坐相鄰（紫框閃爍）
+    </div>
+    <button class="main-btn btn-green" type="button" id="printBtn">🖨️ 列印座位表</button>
+    <div class="btn-row">
+      <button class="main-btn btn-ghost" type="button" id="exportCsvBtn">匯出座位 CSV</button>
+      <button class="main-btn btn-ghost" type="button" id="exportJsonBtn">匯出備份 JSON</button>
+    </div>
+    <label class="main-btn btn-ghost" style="display:block;text-align:center;cursor:pointer">匯入備份 JSON
+      <input type="file" id="importJson" accept=".json,application/json" hidden>
+    </label>
+    <button class="main-btn btn-red" type="button" id="clearSeatsBtn">🗑️ 清空入座狀態</button>
+    <p class="hint">設定、名單與入座狀態會自動保存在這台裝置（localStorage），不會上傳。</p>
+  </section>
+
+  <section id="students-tab" class="tab-content">
+    <div class="mode-switch">
+      <button class="mode-btn active" type="button" id="btnVisualMode">👁️ 視覺化鍵入</button>
+      <button class="mode-btn" type="button" id="btnTextMode">📝 快速文字貼上</button>
+    </div>
+    <div id="visualInputArea" class="form-group">
+      <span class="lab">產生學生資料表</span>
+      <div class="inline">班級人數
+        <input type="number" id="visualCount" value="24" min="1" max="60">
+        <button class="main-btn btn-purple" type="button" id="genVisual" style="margin:0;flex:1">產生表格</button>
+      </div>
+      <div id="visualFormContainer" style="max-height:340px;overflow:auto;margin-top:6px"></div>
+      <button class="main-btn btn-green" type="button" id="btnSaveVisual" style="margin-top:10px;display:none">💾 確認並匯入名單</button>
+      <div class="hint">座號重複的列會略過；姓名空白的列也會略過。</div>
+    </div>
+    <div id="textInputArea" class="form-group" style="display:none">
+      <label for="batchInput">大量文字匯入</label>
+      <div class="hint">每行一位，格式：<b>座號,姓名,身高(1矮2中3高),近視(Y/N),不合座號（空白分隔）</b>。只寫「座號,姓名」或只寫姓名也可以；Tab 分隔（Excel 貼上）亦可。</div>
+      <textarea id="batchInput" rows="8" placeholder="範例：&#10;1,學生01,1,Y,2 5&#10;2,學生02,3,N,1&#10;學生03"></textarea>
+      <button class="main-btn btn-purple" type="button" id="batchImport" style="margin-top:8px">📥 解析並匯入</button>
+    </div>
+    <button class="main-btn btn-ghost" type="button" id="sampleBtn">載入 24 位範例名單</button>
+    <h2 style="font-size:1rem;margin:14px 0 8px">已建立名單（<span id="stuCount">0</span> 人）</h2>
+    <button class="main-btn btn-red" type="button" id="clearStudentsBtn" style="padding:8px">清空所有名單資料</button>
+    <div id="studentListArea"></div>
+  </section>
+</aside>
+
+<main class="main-view">
+  <div class="classroom">
+    <div class="blackboard">黑板 / 講台</div>
+    <p class="stats-line" id="statsLine" aria-live="polite"></p>
+    <div id="seatingGrid" class="seating-grid" aria-label="座位表，點選座位安排學生"></div>
+  </div>
+</main>
+
+<dialog id="modal" aria-labelledby="modalTitle">
+  <h2 id="modalTitle">安排座位</h2>
+  <div class="form-group">
+    <label for="modalStuSelect">選擇學生（僅顯示未入座者）</label>
+    <select id="modalStuSelect"></select>
+  </div>
+  <div class="form-group">
+    <label for="modalRoleSelect">指派幹部</label>
+    <select id="modalRoleSelect">
+      <option value="">無</option><option>組長</option><option>副組長</option><option>風紀股長</option>
+      <option>班長</option><option>副班長</option><option>學藝股長</option><option>衛生股長</option><option>體育股長</option>
+    </select>
+  </div>
+  <button class="main-btn btn-green" type="button" id="confirmAssign">✔️ 確認入座</button>
+  <button class="main-btn btn-red" type="button" id="removeSeat">❌ 移除此座位學生</button>
+  <button class="main-btn btn-ghost" type="button" id="closeModal">取消</button>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const STORAGE_KEY='class-seat-v1';
+const $=id=>document.getElementById(id);
+let students=[];           // {id,name,height,vision,conflicts[]}
+let seatMap={};            // index -> {stuId, role}
+let config={rows:4,cols:6,groupRow:2,groupCol:2};
+let currentTargetSeat=null;
+let toastTimer=null;
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
+const clamp=(v,min,max,fb)=>{const n=parseInt(v,10);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fb;};
+
+function save(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({students,seatMap,config}));}
+  catch(e){toast('⚠️ 本機儲存失敗，請先匯出備份 JSON');}
+}
+function sanitizeStudent(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const id=String(raw.id??'').trim(), name=String(raw.name??'').trim().slice(0,30);
+  if(!id||!name)return null;
+  return {id,name,height:[1,2,3].includes(+raw.height)?+raw.height:2,vision:!!raw.vision,
+    conflicts:Array.isArray(raw.conflicts)?raw.conflicts.map(String).filter(Boolean):[]};
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+    if(!d)return;
+    if(Array.isArray(d.students)){
+      const seen=new Set();
+      students=d.students.map(sanitizeStudent).filter(s=>s&&!seen.has(s.id)&&seen.add(s.id));
+    }
+    if(d.config)config={rows:clamp(d.config.rows,1,12,4),cols:clamp(d.config.cols,1,12,6),
+      groupRow:clamp(d.config.groupRow,1,12,2),groupCol:clamp(d.config.groupCol,1,12,2)};
+    if(d.seatMap&&typeof d.seatMap==='object'){
+      const ids=new Set(students.map(s=>s.id)),used=new Set();
+      Object.entries(d.seatMap).forEach(([k,v])=>{
+        const i=parseInt(k,10);
+        if(Number.isInteger(i)&&i>=0&&i<config.rows*config.cols&&v&&ids.has(String(v.stuId))&&!used.has(String(v.stuId))){
+          seatMap[i]={stuId:String(v.stuId),role:String(v.role||'')};used.add(String(v.stuId));
+        }
+      });
+    }
+  }catch(e){/* 損壞資料以預設值啟動 */}
+}
+
+/* 面板 */
+$('toggleBtn').addEventListener('click',()=>{
+  const sb=$('sidebar');sb.classList.toggle('collapsed');
+  const collapsed=sb.classList.contains('collapsed');
+  $('toggleBtn').textContent=collapsed?'▶':'◀';
+  $('toggleBtn').setAttribute('aria-expanded',String(!collapsed));
+});
+document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',String(b===btn));});
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.toggle('active',c.id===btn.dataset.tab+'-tab'));
+}));
+function switchInputMode(mode){
+  $('btnVisualMode').classList.toggle('active',mode==='visual');
+  $('btnTextMode').classList.toggle('active',mode==='text');
+  $('visualInputArea').style.display=mode==='visual'?'block':'none';
+  $('textInputArea').style.display=mode==='text'?'block':'none';
+}
+$('btnVisualMode').addEventListener('click',()=>switchInputMode('visual'));
+$('btnTextMode').addEventListener('click',()=>switchInputMode('text'));
+
+/* 名單匯入 */
+function addStudents(list){
+  let added=0,skipped=0;
+  list.forEach(raw=>{
+    const s=sanitizeStudent(raw);
+    if(!s||students.some(x=>x.id===s.id)){skipped++;return;}
+    students.push(s);added++;
+  });
+  students.sort((a,b)=>(parseInt(a.id,10)||0)-(parseInt(b.id,10)||0)||a.id.localeCompare(b.id));
+  save();updateStudentListUI();renderSeats();
+  return {added,skipped};
+}
+$('genVisual').addEventListener('click',()=>{
+  const count=clamp($('visualCount').value,1,60,0);
+  if(!count){toast('請輸入 1–60 的人數');return;}
+  $('visualCount').value=count;
+  const table=document.createElement('table');table.className='visual-table';
+  table.innerHTML='<tr><th>座號</th><th>姓名</th><th>身高</th><th>近視</th><th>不合(座號)</th></tr>';
+  for(let i=1;i<=count;i++){
+    const tr=document.createElement('tr');tr.className='v-row';
+    tr.innerHTML=`<td><input type="number" class="v-id" value="${i}" aria-label="座號"></td>
+      <td><input type="text" class="v-name" placeholder="學生${String(i).padStart(2,'0')}" aria-label="姓名"></td>
+      <td><select class="v-height" aria-label="身高"><option value="1">矮</option><option value="2" selected>中</option><option value="3">高</option></select></td>
+      <td style="text-align:center"><input type="checkbox" class="v-vision" aria-label="近視"></td>
+      <td><input type="text" class="v-conflict" placeholder="如: 2,5" aria-label="不合座號"></td>`;
+    table.appendChild(tr);
+  }
+  $('visualFormContainer').replaceChildren(table);
+  $('btnSaveVisual').style.display='block';
+});
+$('btnSaveVisual').addEventListener('click',()=>{
+  const list=[...document.querySelectorAll('.v-row')].map(row=>({
+    id:row.querySelector('.v-id').value.trim(),
+    name:row.querySelector('.v-name').value.trim(),
+    height:parseInt(row.querySelector('.v-height').value,10),
+    vision:row.querySelector('.v-vision').checked,
+    conflicts:row.querySelector('.v-conflict').value.trim().split(/[\s,、\/]+/).filter(Boolean)
+  })).filter(s=>s.id&&s.name);
+  if(!list.length){toast('沒有可匯入的資料，請先填姓名');return;}
+  const {added,skipped}=addStudents(list);
+  toast(`✅ 匯入 ${added} 位${skipped?`，略過 ${skipped} 位（座號重複）`:''}`);
+  if(added){$('visualFormContainer').innerHTML='<div class="hint" style="text-align:center;padding:16px">資料已儲存，可點座位安排或用隨機排座。</div>';$('btnSaveVisual').style.display='none';}
+});
+$('batchImport').addEventListener('click',()=>{
+  const text=$('batchInput').value.trim();
+  if(!text){toast('請先貼上名單');return;}
+  let nextId=students.reduce((m,s)=>Math.max(m,parseInt(s.id,10)||0),0)+1;
+  const list=[];
+  text.split(/\r?\n/).forEach(line=>{
+    if(!line.trim())return;
+    const parts=line.split(/\t|,/).map(p=>p.trim());
+    if(/^(座號|id)$/i.test(parts[0]))return;
+    let id,name,height=2,vision=false,conflicts=[];
+    if(parts.length>=2&&/^\d+$/.test(parts[0])){
+      id=parts[0];name=parts[1];
+      if(parts[2])height=[1,2,3].includes(parseInt(parts[2],10))?parseInt(parts[2],10):2;
+      if(parts[3])vision=/^(y|是|v|true|1)$/i.test(parts[3]);
+      if(parts[4])conflicts=parts.slice(4).join(' ').split(/[\s、\/]+/).filter(Boolean);
+    }else{ id=String(nextId++); name=parts[0]; }
+    if(name)list.push({id,name,height,vision,conflicts});
+  });
+  if(!list.length){toast('沒有解析到任何資料，請確認格式');return;}
+  const {added,skipped}=addStudents(list);
+  $('batchInput').value='';
+  toast(`✅ 匯入 ${added} 位${skipped?`，略過 ${skipped} 位（座號重複）`:''}`);
+});
+$('sampleBtn').addEventListener('click',()=>{
+  const list=Array.from({length:24},(_,i)=>({id:String(i+1),name:'學生'+String(i+1).padStart(2,'0'),height:2,vision:false,conflicts:[]}));
+  const {added,skipped}=addStudents(list);
+  toast(added?`已載入 ${added} 位範例學生`:'範例座號已存在，未重複載入');
+});
+$('clearStudentsBtn').addEventListener('click',()=>{
+  if(!students.length){toast('目前沒有名單');return;}
+  if(!confirm('確定刪除所有學生名單及座位安排嗎？'))return;
+  students=[];seatMap={};save();updateStudentListUI();renderSeats();toast('名單已清空');
+});
+function updateStudentListUI(){
+  $('stuCount').textContent=students.length;
+  const seated=new Set(Object.values(seatMap).map(v=>v.stuId));
+  const area=$('studentListArea');area.innerHTML='';
+  if(!students.length){area.innerHTML='<p class="hint">尚無名單，可用上方表格、文字貼上或範例名單建立。</p>';return;}
+  students.forEach(s=>{
+    const div=document.createElement('div');
+    div.className='student-item'+(seated.has(s.id)?' seated':'');
+    const title=document.createElement('b');title.textContent=`${s.id}. ${s.name}${seated.has(s.id)?'（已入座）':''}`;
+    const info=document.createElement('div');info.className='hint';
+    info.textContent=`身高:${s.height===1?'矮':s.height===3?'高':'中'}｜近視:${s.vision?'是':'否'}${s.conflicts.length?'｜不合:'+s.conflicts.join(', '):''}`;
+    const del=document.createElement('button');del.type='button';del.className='btn-del-stu';del.textContent='✖';
+    del.setAttribute('aria-label',`刪除 ${s.name}`);
+    del.addEventListener('click',()=>{
+      students=students.filter(x=>x.id!==s.id);
+      Object.keys(seatMap).forEach(k=>{if(seatMap[k].stuId===s.id)delete seatMap[k];});
+      save();updateStudentListUI();renderSeats();toast(`已刪除 ${s.name}`);
+    });
+    div.append(title,info,del);area.appendChild(div);
+  });
+}
+
+/* 座位網格 */
+function readConfigFromInputs(){
+  config={rows:clamp($('rows').value,1,12,4),cols:clamp($('cols').value,1,12,6),
+    groupRow:clamp($('groupRow').value,1,12,2),groupCol:clamp($('groupCol').value,1,12,2)};
+  $('rows').value=config.rows;$('cols').value=config.cols;
+  $('groupRow').value=config.groupRow;$('groupCol').value=config.groupCol;
+  const total=config.rows*config.cols;
+  Object.keys(seatMap).forEach(k=>{if(+k>=total)delete seatMap[k];});
+}
+function initGrid(){
+  const grid=$('seatingGrid');
+  grid.style.gridTemplateColumns=`repeat(${config.cols},minmax(64px,92px))`;
+  grid.innerHTML='';
+  const groupsPerRow=Math.ceil(config.cols/config.groupCol);
+  for(let i=0;i<config.rows*config.cols;i++){
+    const r=Math.floor(i/config.cols),c=i%config.cols;
+    const groupID=Math.floor(r/config.groupRow)*groupsPerRow+Math.floor(c/config.groupCol);
+    const seat=document.createElement('button');
+    seat.type='button';seat.className=`seat g-col-${groupID%7}`;seat.id='seat-'+i;
+    seat.addEventListener('click',()=>openModal(i));
+    grid.appendChild(seat);
+  }
+  renderSeats();
+}
+$('applyGrid').addEventListener('click',()=>{readConfigFromInputs();save();initGrid();toast(`座位網格已更新：${config.rows} 列 × ${config.cols} 行`);});
+['rows','cols','groupRow','groupCol'].forEach(id=>$(id).addEventListener('change',()=>{readConfigFromInputs();save();initGrid();}));
+
+function renderSeats(){
+  const {rows,cols}=config;
+  let seated=0;
+  for(let i=0;i<rows*cols;i++){
+    const seat=$('seat-'+i);if(!seat)continue;
+    seat.classList.remove('occupied','warning-v','warning-h','warning-c');
+    seat.innerHTML='';
+    const data=seatMap[i];
+    const stu=data?students.find(s=>s.id===data.stuId):null;
+    if(data&&!stu){delete seatMap[i];}
+    if(stu){
+      seated++;
+      seat.classList.add('occupied');
+      const num=document.createElement('span');num.className='seat-num';num.textContent=stu.id+' 號';
+      const nm=document.createElement('span');nm.className='seat-name';nm.textContent=stu.name;
+      const role=document.createElement('span');role.className='seat-role';role.textContent=data.role?'['+data.role+']':'';
+      seat.append(num,nm,role);
+      const rowIdx=Math.floor(i/cols),warnings=[];
+      if(stu.vision&&rows>1&&rowIdx>=Math.floor(rows/2)){seat.classList.add('warning-v');warnings.push('近視不宜坐太後排');}
+      if(stu.height===3&&rowIdx<=1&&rows>2){seat.classList.add('warning-h');warnings.push('身高較高，可能擋住後方');}
+      if(stu.height===1&&rows>3&&rowIdx>=rows-2){seat.classList.add('warning-h');warnings.push('身高較矮，可能看不到黑板');}
+      const colIdx=i%cols;
+      [[rowIdx-1,colIdx],[rowIdx+1,colIdx],[rowIdx,colIdx-1],[rowIdx,colIdx+1]].forEach(([nr,nc])=>{
+        if(nr<0||nr>=rows||nc<0||nc>=cols)return;
+        const nData=seatMap[nr*cols+nc];if(!nData)return;
+        const nStu=students.find(s=>s.id===nData.stuId);
+        if(nStu&&(stu.conflicts.includes(nStu.id)||nStu.conflicts.includes(stu.id))){
+          seat.classList.add('warning-c');warnings.push(`與 ${nStu.name} 相鄰（不合）`);
+        }
+      });
+      seat.title=warnings.join('\n');
+      seat.setAttribute('aria-label',`第 ${rowIdx+1} 列第 ${colIdx+1} 行：${stu.id} 號 ${stu.name}${warnings.length?'，提醒：'+warnings.join('、'):''}，點選調整`);
+    }else{
+      const empty=document.createElement('span');empty.className='seat-empty';empty.textContent='＋ 空位';
+      seat.appendChild(empty);seat.title='';
+      seat.setAttribute('aria-label',`第 ${Math.floor(i/cols)+1} 列第 ${i%cols+1} 行空位，點選安排學生`);
+    }
+  }
+  $('statsLine').textContent=`已入座 ${seated} / ${students.length} 人・座位 ${rows*cols} 個${students.length>rows*cols?'・⚠️ 名單人數超過座位數':''}`;
+  updateStudentListUI();
+}
+
+/* 安排座位對話框 */
+function openModal(index){
+  currentTargetSeat=index;
+  const select=$('modalStuSelect');select.innerHTML='';
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- 點此選擇學生 --';select.appendChild(placeholder);
+  const occupied=new Set(Object.entries(seatMap).filter(([k])=>+k!==index).map(([,v])=>v.stuId));
+  students.forEach(s=>{
+    if(occupied.has(s.id))return;
+    const opt=document.createElement('option');opt.value=s.id;opt.textContent=`${s.id} 號 ${s.name}`;select.appendChild(opt);
+  });
+  select.value=seatMap[index]?seatMap[index].stuId:'';
+  $('modalRoleSelect').value=seatMap[index]?seatMap[index].role:'';
+  if(select.options.length===1)toast('所有學生都已入座（或尚未建立名單）');
+  $('modal').showModal();select.focus();
+}
+$('closeModal').addEventListener('click',()=>$('modal').close());
+$('confirmAssign').addEventListener('click',()=>{
+  const stuId=$('modalStuSelect').value;
+  if(!stuId){toast('請先選擇一位學生');return;}
+  // 防重複入座：先移除該生在其他座位的紀錄
+  Object.keys(seatMap).forEach(k=>{if(seatMap[k].stuId===stuId&&+k!==currentTargetSeat)delete seatMap[k];});
+  seatMap[currentTargetSeat]={stuId,role:$('modalRoleSelect').value};
+  $('modal').close();save();renderSeats();toast('已安排入座');
+});
+$('removeSeat').addEventListener('click',()=>{
+  if(currentTargetSeat!==null&&seatMap[currentTargetSeat]){delete seatMap[currentTargetSeat];save();renderSeats();toast('已移除此座位學生');}
+  $('modal').close();
+});
+
+/* 排座動作 */
+function fillSeats(ordered,label){
+  const total=config.rows*config.cols;
+  if(!students.length){toast('請先建立學生名單');return;}
+  seatMap={};
+  ordered.slice(0,total).forEach((s,i)=>{seatMap[i]={stuId:s.id,role:''};});
+  save();renderSeats();
+  toast(students.length>total?`${label}完成，但有 ${students.length-total} 人沒有座位（請增加行列）`:`${label}完成，共 ${Math.min(students.length,total)} 人入座`);
+}
+$('shuffleBtn').addEventListener('click',()=>{
+  const shuffled=[...students];
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+  fillSeats(shuffled,'🎲 隨機排座');
+});
+$('sequentialBtn').addEventListener('click',()=>fillSeats([...students],'依座號入座'));
+$('clearSeatsBtn').addEventListener('click',()=>{
+  if(!Object.keys(seatMap).length){toast('目前沒有人入座');return;}
+  if(!confirm('確定將所有人移出座位嗎？（名單不會被刪除）'))return;
+  seatMap={};save();renderSeats();toast('入座狀態已清空');
+});
+$('printBtn').addEventListener('click',()=>window.print());
+
+/* 匯出 / 匯入 */
+function download(filename,text,type){
+  const url=URL.createObjectURL(new Blob([text],{type}));
+  const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+$('exportCsvBtn').addEventListener('click',()=>{
+  const rows=[['列','行','座號','姓名','幹部'].join(',')];
+  for(let i=0;i<config.rows*config.cols;i++){
+    const d=seatMap[i],s=d?students.find(x=>x.id===d.stuId):null;
+    rows.push([Math.floor(i/config.cols)+1,i%config.cols+1,csvCell(s?s.id:''),csvCell(s?s.name:''),csvCell(d?d.role:'')].join(','));
+  }
+  download('座位表.csv','\uFEFF'+rows.join('\n'),'text/csv;charset=utf-8');toast('已匯出座位表 CSV');
+});
+$('exportJsonBtn').addEventListener('click',()=>{
+  download('class-seat-backup.json',JSON.stringify({students,seatMap,config},null,2),'application/json');toast('已匯出備份 JSON');
+});
+$('importJson').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    const d=JSON.parse(await file.text());
+    if(!d||!Array.isArray(d.students))throw new Error('format');
+    if(!confirm(`匯入備份將取代目前名單與座位（備份含 ${d.students.length} 位學生），確定嗎？`))return;
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}catch(_){}
+    students=[];seatMap={};load();syncInputs();initGrid();toast('✅ 備份匯入完成');
+  }catch(err){toast('⚠️ 匯入失敗，請確認是本工具匯出的 JSON');}
+});
+
+function syncInputs(){
+  $('rows').value=config.rows;$('cols').value=config.cols;
+  $('groupRow').value=config.groupRow;$('groupCol').value=config.groupCol;
+}
+load();syncInputs();initGrid();
+if(window.innerWidth<=760)$('sidebar').classList.add('collapsed'),$('toggleBtn').textContent='▶',$('toggleBtn').setAttribute('aria-expanded','false');
+</script>
+</body>
+</html>

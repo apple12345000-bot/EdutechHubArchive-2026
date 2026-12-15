@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動文字 - 線上單人挑戰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --secondary: #F39C12;
+            --bg: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text: #333333;
+        }
+        body {
+            font-family: 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: var(--primary); }
+        .game-board {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #e8ecef;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .section-title {
+            text-align: left;
+            margin: 15px 0 5px 10px;
+            font-weight: bold;
+            color: #555;
+        }
+        .card-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            min-height: 100px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 10px;
+        }
+        .card {
+            width: 70px;
+            height: 100px;
+            background: var(--card-bg);
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            user-select: none;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .card.radical { border-color: var(--primary); color: var(--primary); }
+        .card.component { border-color: var(--secondary); color: var(--secondary); }
+        .card.wildcard { 
+            background: linear-gradient(135deg, #FFD700, #FFA500); 
+            color: #fff; 
+            border: none;
+            font-size: 1.2em;
+        }
+        .card.selected {
+            border-width: 4px;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        }
+        
+        .action-area {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            display: none; /* 隱藏直到選好牌 */
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .action-area input {
+            padding: 10px;
+            font-size: 1.1em;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 80%;
+            margin: 0 auto;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 1.1em;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background: #357ABD; }
+        .btn-end { background: #E74C3C; margin-top: 20px; }
+        .btn-end:hover { background: #C0392B; }
+    
+        /* === 強化層 === */
+        *{box-sizing:border-box}
+        body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#eef5ff,#fbfcfe)}
+        :focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+        .back-nav{max-width:860px;margin:0 auto 6px;text-align:left}
+        .back-nav a{display:inline-block;color:#1d4ed8;background:#fff;border:1px solid #bfdbfe;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700}
+        .back-nav a:hover{background:#eff6ff}
+        .rules{max-width:800px;margin:0 auto 16px;color:#475569;line-height:1.7}
+        button{font-family:inherit}
+        button:disabled{opacity:.5;cursor:not-allowed}
+        .card{font-family:inherit;padding:0}
+        .stats{flex-wrap:wrap;gap:8px}
+        .settings{max-width:800px;margin:18px auto 0;background:#fff;border:1.5px dashed #93c5fd;border-radius:14px;padding:18px;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+        .settings h2{margin:0 0 8px;font-size:1.1rem;color:#1d4ed8}
+        .settings p{color:#475569;line-height:1.7;font-size:.92rem}
+        .settings textarea{width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:1rem}
+        .settings .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+        .settings label{font-weight:700;color:#334155}
+        .settings input[type="number"]{width:64px;padding:7px;border:1.5px solid #cbd5e1;border-radius:8px}
+        .tool-btn{background:#fff;color:#1d4ed8;border:1.5px solid #93c5fd;padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:700}
+        .tool-btn:hover{background:#eff6ff}
+        .btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+        .btn-hint{background:#f59e0b}.btn-hint:hover{background:#d97706}
+        .btn-restart{background:#16a34a}.btn-restart:hover{background:#15803d}
+        #history{max-width:800px;margin:16px auto 0;text-align:left}
+        #history-list{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+        .history-chip{background:#dcfce7;border:1px solid #86efac;color:#166534;border-radius:999px;padding:6px 12px;font-weight:700}
+        #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,560px);text-align:center;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+        #toast.show{opacity:1;transform:translateX(-50%)}
+        #end-panel{display:none;background:#fff;border:2px solid #f59e0b;border-radius:14px;padding:20px;margin-top:18px}
+        @media (max-width:560px){body{padding:14px 10px}.card{width:58px;height:84px;font-size:1.7em}.game-board{padding:14px 10px}.action-area input{width:100%}}
+        @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+
+    </style>
+</head>
+<body>
+    <nav class="back-nav" aria-label="導覽"><a href="../../">← 回到中央頁</a></nav>
+
+    <h1>📝 動文字挑戰</h1>
+    <p class="rules">規則：選出 1 張「部首牌」和 1 張「偏旁牌」結合成一個字，並輸入讀音與造詞（造詞需包含該字）！每配對成功得 2 分，「萬能牌」可代替任何部首。</p>
+
+    <div class="game-board">
+        <div class="stats">
+            <div>得分：<span id="score">0</span></div>
+            <div>已完成：<span id="matched-count">0</span> 字</div>
+            <div>剩餘偏旁牌堆：<span id="deck-count">0</span> 張</div>
+            <div>最佳成績：<span id="best-score">0</span> 分</div>
+        </div>
+
+        <div class="section-title">桌上偏旁牌 (請選1張)</div>
+        <div class="card-container" id="table-cards">
+            </div>
+
+        <div class="section-title">你的手牌 (請選1張部首)</div>
+        <div class="card-container" id="hand-cards">
+            </div>
+
+        <div class="action-area" id="action-area">
+            <h3>組合挑戰！</h3>
+            <p>你選擇了：<strong id="selected-display">? + ?</strong></p>
+            <input type="text" id="input-char" placeholder="輸入結合後的中文字 (例如: 河)">
+            <input type="text" id="input-word" placeholder="輸入讀音與造詞 (例如: ㄏㄜˊ，河流)">
+            <div class="btn-row" style="margin-top:4px"><button onclick="submitMatch()">確認送出</button><button type="button" class="btn-hint" onclick="showHint()">💡 提示</button></div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn-restart" onclick="restartGame()">🔄 重新開始</button>
+            <button class="btn-end" style="margin-top:0" onclick="endGame()">無牌可出，結束遊戲</button>
+        </div>
+        <div id="end-panel" role="status"></div>
+    </div>
+
+    <section id="history" aria-label="已完成紀錄">
+        <div class="section-title" style="text-align:center">✅ 已拼出的字</div>
+        <div id="history-list"><span style="color:#94a3b8">還沒有完成任何字，加油！</span></div>
+    </section>
+
+    <section class="settings" aria-label="老師設定">
+        <h2>🗂️ 老師設定：自訂字庫（自動保存於本機）</h2>
+        <p>一行一個字，格式 <code>河=氵+可</code>（字=部首+偏旁）。修改後按「套用並重新開始」，牌堆會依新字庫自動產生。</p>
+        <textarea id="dict-input" rows="6" aria-label="自訂字庫"></textarea>
+        <div class="row">
+            <label>桌上偏旁牌 <input type="number" id="cfg-table" min="3" max="8" value="5"></label>
+            <label>手牌 <input type="number" id="cfg-hand" min="4" max="14" value="10"></label>
+            <label>萬能牌 <input type="number" id="cfg-wild" min="0" max="5" value="2"></label>
+        </div>
+        <div class="row">
+            <button type="button" class="tool-btn" id="btn-apply-dict">▶️ 套用並重新開始</button>
+            <button type="button" class="tool-btn" id="btn-default-dict">↩️ 恢復預設字庫</button>
+            <button type="button" class="tool-btn" id="btn-export-dict">⬇️ 匯出字庫</button>
+            <button type="button" class="tool-btn" id="btn-import-dict">⬆️ 匯入 JSON／純文字</button>
+            <input type="file" id="import-dict-file" accept=".json,.txt" hidden>
+        </div>
+    </section>
+
+    <script>
+        // 遊戲字典：定義可以組合的字
+        const DEFAULT_DICTIONARY = {
+            "江": { r: "氵", c: "工" }, "河": { r: "氵", c: "可" }, "清": { r: "氵", c: "青" },
+            "桃": { r: "木", c: "兆" }, "校": { r: "木", c: "交" }, "村": { r: "木", c: "寸" },
+            "好": { r: "女", c: "子" }, "奶": { r: "女", c: "乃" }, "姓": { r: "女", c: "生" },
+            "吃": { r: "口", c: "乞" }, "吵": { r: "口", c: "少" }, "吐": { r: "口", c: "土" },
+            "休": { r: "亻", c: "木" }, "仙": { r: "亻", c: "山" }, "伯": { r: "亻", c: "白" },
+            "打": { r: "扌", c: "丁" }, "拍": { r: "扌", c: "白" }, "拉": { r: "扌", c: "立" }
+        };
+
+        let dictionary = Object.assign({}, DEFAULT_DICTIONARY);
+        let score = 0;
+        let matched = [];
+        let selectedRadical = null;
+        let selectedComponent = null;
+        let gameOver = false;
+        let toastTimer = null;
+        function showToast(msg){ let t=document.getElementById('toast');
+            if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+            t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer);
+            toastTimer=setTimeout(function(){t.classList.remove('show');},3400); }
+        function clampNum(id,def,min,max){ const el=document.getElementById(id); let v=parseInt(el&&el.value);
+            if(isNaN(v)) v=def; v=Math.min(max,Math.max(min,v)); if(el) el.value=v; return v; }
+        // 牌堆依字庫自動產生（偏旁不重複、部首依字庫數量、加上萬能牌）
+        let componentDeck = [];
+        let handDeck = [];
+        function buildDecks(){
+            const comps=[...new Set(Object.values(dictionary).map(function(v){return v.c;}))];
+            const rads=Object.values(dictionary).map(function(v){return v.r;});
+            componentDeck=comps.slice();
+            handDeck=rads.slice();
+            const wild=clampNum('cfg-wild',2,0,5);
+            for(let i=0;i<wild;i++) handDeck.push('萬能');
+        }
+        
+        let tableCards = [];
+        let handCards = [];
+
+        // 洗牌函數
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 初始化遊戲
+        function initGame() {
+            buildDecks();
+            shuffle(componentDeck);
+            shuffle(handDeck);
+            score = 0; matched = []; gameOver = false;
+            selectedRadical = null; selectedComponent = null;
+            tableCards = []; handCards = [];
+            const tableN = clampNum('cfg-table',5,3,8);
+            const handN = clampNum('cfg-hand',10,4,14);
+            for(let i=0; i<tableN; i++) {
+                if(componentDeck.length > 0) tableCards.push(componentDeck.pop());
+            }
+            handCards = handDeck.splice(0, handN);
+            document.getElementById('end-panel').style.display='none';
+            renderHistory();
+            updateUI();
+        }
+        function restartGame(){ initGame(); showToast('新的一局開始！'); }
+        function renderHistory(){
+            const list=document.getElementById('history-list');
+            list.innerHTML='';
+            if(!matched.length){ list.innerHTML='<span style="color:#94a3b8">還沒有完成任何字，加油！</span>'; return; }
+            matched.forEach(function(m){
+                const chip=document.createElement('span'); chip.className='history-chip';
+                chip.textContent=m.char+'（'+m.word+'）'; list.appendChild(chip);
+            });
+        }
+        function showHint(){
+            if(selectedRadical===null||selectedComponent===null){ showToast('先各選一張部首牌和偏旁牌'); return; }
+            const rCard=handCards[selectedRadical], cCard=tableCards[selectedComponent];
+            const answers=Object.keys(dictionary).filter(function(ch){
+                return dictionary[ch].c===cCard && (dictionary[ch].r===rCard||rCard==='萬能');
+            });
+            showToast(answers.length?('提示：可以拼成「'+answers[0]+'」，想想它的讀音與造詞！')
+                                     :'提示：這兩張在目前字庫裡拼不出字，換一張試試');
+        }
+
+        // 更新畫面
+        function updateUI() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('deck-count').innerText = componentDeck.length;
+            document.getElementById('matched-count').innerText = matched.length;
+            try{ document.getElementById('best-score').innerText = localStorage.getItem('chinese-move-word-best')||0; }catch(e){}
+            
+            const tableEl = document.getElementById('table-cards');
+            const handEl = document.getElementById('hand-cards');
+            
+            tableEl.innerHTML = '';
+            tableCards.forEach((c, index) => {
+                let div = document.createElement('button'); div.type='button';
+                div.setAttribute('aria-pressed', selectedComponent===index?'true':'false');
+                div.setAttribute('aria-label','偏旁牌 '+c);
+                div.className = `card component ${selectedComponent === index ? 'selected' : ''}`;
+                div.innerText = c;
+                div.onclick = () => selectCard('component', index);
+                tableEl.appendChild(div);
+            });
+
+            handEl.innerHTML = '';
+            handCards.forEach((c, index) => {
+                let div = document.createElement('button'); div.type='button';
+                div.setAttribute('aria-pressed', selectedRadical===index?'true':'false');
+                div.setAttribute('aria-label','部首牌 '+c);
+                let isWild = c === '萬能';
+                div.className = `card radical ${isWild ? 'wildcard' : ''} ${selectedRadical === index ? 'selected' : ''}`;
+                div.innerText = c;
+                div.onclick = () => selectCard('radical', index);
+                handEl.appendChild(div);
+            });
+
+            checkActionArea();
+        }
+
+        // 選擇牌的邏輯
+        function selectCard(type, index) {
+            if(gameOver) return;
+            if (type === 'radical') {
+                selectedRadical = (selectedRadical === index) ? null : index;
+            } else {
+                selectedComponent = (selectedComponent === index) ? null : index;
+            }
+            updateUI();
+        }
+
+        // 判斷是否顯示輸入區
+        function checkActionArea() {
+            const actionArea = document.getElementById('action-area');
+            if (selectedRadical !== null && selectedComponent !== null) {
+                let rCard = handCards[selectedRadical];
+                let cCard = tableCards[selectedComponent];
+                document.getElementById('selected-display').innerText = `${rCard} + ${cCard}`;
+                actionArea.style.display = 'flex';
+            } else {
+                actionArea.style.display = 'none';
+                document.getElementById('input-char').value = '';
+                document.getElementById('input-word').value = '';
+            }
+        }
+
+        // 確認配對
+        let submitting=false;
+        function submitMatch() {
+            if(submitting||gameOver) return;
+            if(selectedRadical===null||selectedComponent===null){ showToast('請先各選一張部首牌和偏旁牌'); return; }
+            let rCard = handCards[selectedRadical];
+            let cCard = tableCards[selectedComponent];
+            let inputChar = document.getElementById('input-char').value.trim();
+            let inputWord = document.getElementById('input-word').value.trim();
+
+            if (!inputChar || !inputWord) {
+                showToast("請輸入組合後的字和造詞喔！");
+                return;
+            }
+            if (Array.from(inputChar).length !== 1) {
+                showToast("組合後的字請輸入一個字就好");
+                return;
+            }
+            if (!inputWord.includes(inputChar)) {
+                showToast("造詞裡要包含「"+inputChar+"」喔，例如：ㄏㄜˊ，河流");
+                return;
+            }
+            submitting=true;
+            setTimeout(function(){ submitting=false; },600);
+
+            // 檢查字典中是否存在該組合
+            let isValid = false;
+            let expectedChar = null;
+
+            // 尋找符合該部首與偏旁的字
+            for (const [char, parts] of Object.entries(dictionary)) {
+                if (parts.c === cCard) {
+                    if (parts.r === rCard || rCard === '萬能') {
+                        if (char === inputChar) {
+                            isValid = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (isValid) {
+                showToast(`太棒了！「${inputChar}」(${inputWord}) 配對成功！獲得 2 分！`);
+                score += 2;
+                matched.push({char:inputChar, word:inputWord});
+                
+                // 移除卡片
+                handCards.splice(selectedRadical, 1);
+                tableCards.splice(selectedComponent, 1);
+                
+                // 補充一張偏旁牌與一張手牌（原本剩餘手牌永遠抽不到）
+                if (componentDeck.length > 0) {
+                    tableCards.push(componentDeck.pop());
+                }
+                if (handDeck.length > 0) {
+                    handCards.push(handDeck.pop());
+                }
+                renderHistory();
+
+                // 清空選擇
+                selectedRadical = null;
+                selectedComponent = null;
+                updateUI();
+                if(handCards.length===0||tableCards.length===0) endGame(true);
+            } else {
+                showToast("組合好像不太對喔？或是這個字不在目前字庫裡，點「提示」看看！");
+            }
+        }
+
+        // 結束遊戲
+        function endGame(auto) {
+            if(gameOver) return;
+            gameOver = true;
+            let best=0;
+            try{ best=parseInt(localStorage.getItem('chinese-move-word-best'))||0;
+                 if(score>best){ best=score; localStorage.setItem('chinese-move-word-best',String(best)); } }catch(e){}
+            const panel=document.getElementById('end-panel');
+            panel.style.display='block';
+            panel.innerHTML='';
+            const h=document.createElement('h3');
+            h.textContent=(auto?'牌都用完了！':'遊戲結束！')+'你總共獲得了 '+score+' 分，拼出 '+matched.length+' 個字（最佳成績 '+best+' 分）';
+            const p=document.createElement('p');
+            p.textContent=matched.length?('完成：'+matched.map(function(m){return m.char;}).join('、')):'這次還沒拼出字，重新開始再試一次！';
+            const btn=document.createElement('button'); btn.textContent='🔄 再玩一局';
+            btn.onclick=restartGame;
+            panel.appendChild(h); panel.appendChild(p); panel.appendChild(btn);
+            updateUI();
+        }
+
+        ['input-char','input-word'].forEach(function(id){
+            document.getElementById(id).addEventListener('keydown',function(e){
+                if(e.key==='Enter'){ e.preventDefault(); submitMatch(); }
+            });
+        });
+        // 啟動遊戲（設定還原在強化層，之後會再 init 一次）
+        initGame();
+    </script>
+
+<script>
+/* === 強化層：自訂字庫持久化 / 匯入匯出（僅 localStorage） === */
+(function(){
+"use strict";
+var KEY="chinese-move-word-setup-v1";
+function dictToText(d){ return Object.keys(d).map(function(k){return k+"="+d[k].r+"+"+d[k].c;}).join("\n"); }
+function textToDict(text){
+  var out={}, bad=0;
+  String(text||"").split(/\n+/).forEach(function(line){
+    line=line.trim(); if(!line) return;
+    var m=line.match(/^(.{1,2})\s*[=：:]\s*(.+?)\s*[+＋]\s*(.+)$/);
+    if(!m){ bad++; return; }
+    var ch=Array.from(m[1].trim())[0], r=m[2].trim().slice(0,2), c=m[3].trim().slice(0,2);
+    if(ch&&r&&c) out[ch]={r:r,c:c}; else bad++;
+  });
+  return {dict:out,bad:bad};
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({
+    dictText:document.getElementById("dict-input").value,
+    table:document.getElementById("cfg-table").value,
+    hand:document.getElementById("cfg-hand").value,
+    wild:document.getElementById("cfg-wild").value
+  })); }catch(e){}
+}
+var saved=null;
+try{ saved=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
+if(saved){
+  if(saved.dictText) document.getElementById("dict-input").value=saved.dictText;
+  ["table","hand","wild"].forEach(function(k){ if(saved[k]!=null) document.getElementById("cfg-"+k).value=saved[k]; });
+}
+if(!document.getElementById("dict-input").value)
+  document.getElementById("dict-input").value=dictToText(DEFAULT_DICTIONARY);
+function apply(showMsg){
+  var res=textToDict(document.getElementById("dict-input").value);
+  var n=Object.keys(res.dict).length;
+  if(n<4){ showToast("字庫至少需要 4 個字（格式：河=氵+可）"); return false; }
+  dictionary=res.dict; save(); initGame();
+  if(showMsg) showToast("已套用字庫（"+n+" 字）"+(res.bad?"，有 "+res.bad+" 行格式不正確被略過":"")+"，新的一局開始！");
+  return true;
+}
+document.getElementById("btn-apply-dict").addEventListener("click",function(){ apply(true); });
+document.getElementById("btn-default-dict").addEventListener("click",function(){
+  document.getElementById("dict-input").value=dictToText(DEFAULT_DICTIONARY); apply(true);
+});
+document.getElementById("btn-export-dict").addEventListener("click",function(){
+  var res=textToDict(document.getElementById("dict-input").value);
+  var blob=new Blob([JSON.stringify(res.dict,null,2)],{type:"application/json;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="動文字字庫.json";
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+});
+var file=document.getElementById("import-dict-file");
+document.getElementById("btn-import-dict").addEventListener("click",function(){ file.click(); });
+file.addEventListener("change",function(){
+  var f=file.files&&file.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var text=String(reader.result||"");
+    try{
+      var data=JSON.parse(text);
+      if(!data||typeof data!=="object"||Array.isArray(data)) throw new Error("bad");
+      var clean={};
+      Object.keys(data).forEach(function(k){ var v=data[k];
+        if(v&&v.r&&v.c) clean[Array.from(k)[0]]={r:String(v.r).slice(0,2),c:String(v.c).slice(0,2)}; });
+      if(Object.keys(clean).length<4) throw new Error("few");
+      document.getElementById("dict-input").value=dictToText(clean);
+    }catch(e){
+      if(textToDict(text).dict && Object.keys(textToDict(text).dict).length>=4)
+        document.getElementById("dict-input").value=text.trim();
+      else { showToast("匯入失敗：需要 JSON 字庫或「河=氵+可」格式文字"); file.value=""; return; }
+    }
+    apply(true); file.value="";
+  };
+  reader.onerror=function(){ showToast("讀取檔案失敗"); };
+  reader.readAsText(f);
+});
+["cfg-table","cfg-hand","cfg-wild"].forEach(function(id){
+  document.getElementById(id).addEventListener("change",save);
+});
+document.getElementById("dict-input").addEventListener("input",save);
+/* 依還原的設定正式開局 */
+apply(false);
+})();
+</script>
+
+</body>
+</html>

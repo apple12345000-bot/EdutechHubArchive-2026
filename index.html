@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdutechHub Archive｜教育科技成果統整</title>
+<meta name="description" content="自製課堂工具典藏中央控制頁：搜尋、分類、釘選、QR Code，一鍵開啟每個工具；題庫／名單／菜單可自訂並保存在本機。">
+<meta name="color-scheme" content="light dark">
+<script>
+  // 防 FOUC：先讀 localStorage 決定主題，再渲染（容錯：隱私模式等情境不報錯）
+  (function(){try{var t=localStorage.getItem('edutech-theme');
+    if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))
+      document.documentElement.dataset.theme='dark';}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到工具清單</a>
+
+<header class="hero">
+  <div class="hero-decor" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <div class="wrap hero-inner">
+    <div class="hero-top">
+      <span class="badge"><span class="badge-dot" aria-hidden="true"></span>EDUTECH HUB ARCHIVE</span>
+      <button id="themeToggle" class="theme-btn" type="button" aria-label="切換深色／淺色模式" aria-pressed="false">
+        <span id="themeIcon" aria-hidden="true"><i data-lucide="moon"></i><span class="icon-fallback">🌙</span></span>
+        <span id="themeLabel">深色</span>
+      </button>
+    </div>
+    <h1>教育科技<span class="h1-accent">成果統整</span></h1>
+    <p class="subtitle">自製課堂工具典藏・中央控制系統<br>
+    搜尋、釘選、掃 QR Code，投影大螢幕一鍵開啟；每個工具的題庫／名單／菜單都可自訂並保存在這台裝置。</p>
+    <div class="stats" id="stats" aria-label="典藏統計"></div>
+    <p class="hero-hints" aria-hidden="true">
+      <span><kbd>/</kbd> 或 <kbd>Ctrl</kbd>+<kbd>K</kbd> 搜尋</span>
+      <span><kbd>ESC</kbd> 清空</span>
+      <span>📌 釘選常用工具置頂</span>
+    </p>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap toolbar-inner">
+    <div class="search-row">
+      <label class="search-box" for="search">
+        <i data-lucide="search" aria-hidden="true"></i><span class="icon-fallback" aria-hidden="true">🔍</span>
+        <input id="search" type="search" placeholder="搜尋工具名稱、簡介、關鍵字或分類…" autocomplete="off"
+               aria-label="搜尋工具（快捷鍵：斜線或 Ctrl+K，ESC 清空）">
+        <button id="searchClear" class="search-clear" type="button" aria-label="清空搜尋" hidden>✕</button>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </label>
+      <button id="pinnedOnly" class="chip chip-pin" type="button" aria-pressed="false">
+        <i data-lucide="pin" aria-hidden="true"></i><span class="icon-fallback" aria-hidden="true">📌</span>只看釘選<span class="n" id="pinnedCount">0</span>
+      </button>
+    </div>
+    <nav class="chips" id="chips" aria-label="分類篩選"></nav>
+    <p id="resultCount" class="result-count" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<main class="wrap" id="main" tabindex="-1">
+  <section id="recentSection" class="group" hidden aria-labelledby="recentTitle">
+    <div class="group-head">
+      <h2 id="recentTitle"><span class="group-icon"><i data-lucide="history" aria-hidden="true"></i><span class="icon-fallback" aria-hidden="true">🕘</span></span>最近開啟</h2>
+      <button id="recentClear" class="text-btn" type="button">清除紀錄</button>
+    </div>
+    <div class="grid" id="recentGrid"></div>
+  </section>
+
+  <div id="groups"></div>
+
+  <div id="empty" class="empty" hidden>
+    <p class="empty-icon" aria-hidden="true">🧭</p>
+    <p>找不到符合的工具，換個關鍵字試試。</p>
+    <button id="emptyClear" class="btn btn-open empty-btn" type="button">清空搜尋與篩選</button>
+  </div>
+</main>
+
+<footer class="wrap">
+  <p><strong>EdutechHub Archive</strong> — 自製教育工具典藏（2026 年前成果代碼統整）</p>
+  <p class="muted">釘選、最近開啟與各工具的自訂題庫／名單／菜單只存在這台裝置的瀏覽器裡，不連任何第三方後端。工具資料在 <code>data/tools.js</code>，新增工具改那個檔案即可。</p>
+</footer>
+
+<div id="qrModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle" aria-describedby="qrUrl">
+  <div class="modal-card">
+    <button id="qrClose" class="modal-close" type="button" aria-label="關閉 QR Code 視窗">✕</button>
+    <h3 id="qrTitle"></h3>
+    <div id="qrBox" class="qr-box"></div>
+    <p id="qrUrl" class="qr-url"></p>
+    <p class="muted">用平板或手機掃描開啟</p>
+    <div class="modal-actions">
+      <button id="qrDownload" class="btn btn-open" type="button">
+        <i data-lucide="download" aria-hidden="true"></i><span class="icon-fallback" aria-hidden="true">⬇</span>下載 PNG
+      </button>
+      <button id="qrCopy" class="btn btn-ghost" type="button">
+        <i data-lucide="link" aria-hidden="true"></i><span class="icon-fallback" aria-hidden="true">🔗</span>複製連結
+      </button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- 圖示與 QR 為 CDN 載入；載入失敗時 app.js 會自動降級（emoji 圖示／顯示網址），不影響開啟工具 -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="data/tools.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

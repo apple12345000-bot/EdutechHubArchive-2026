@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活動與行政數位工具中控台</title>
+<meta name="description" content="校園活動與行政工具子中控台：抽獎、QR 看板、舞台計時器，連結清單可編輯並存在本機。">
+<style>
+:root{--bg:#070b14;--card:rgba(255,255,255,.045);--card-hover:rgba(255,255,255,.085);--border:rgba(255,255,255,.12);--text:#f8fafc;--sub:#a8b6c8;--blue:#38bdf8;--gold:#fbbf24;--green:#34d399}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,#000 40%,transparent 100%);z-index:-2}
+.orb{position:fixed;border-radius:50%;filter:blur(110px);opacity:.32;z-index:-1;animation:float 14s ease-in-out infinite alternate}
+.orb1{width:480px;height:480px;background:#0284c7;top:-120px;left:10%}.orb2{width:420px;height:420px;background:#be123c;bottom:-100px;right:8%}
+@keyframes float{to{transform:translate(40px,30px) scale(1.1)}}
+.container{width:100%;max-width:1120px;margin:0 auto;padding:2rem 1.5rem 2.5rem;flex:1}
+.topnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.6rem;flex-wrap:wrap;gap:10px}
+.back-link{color:var(--blue);font-weight:700;text-decoration:none;border:1px solid var(--border);padding:8px 16px;border-radius:999px;background:rgba(56,189,248,.08)}
+.back-link:hover{border-color:var(--blue)}
+.pill{display:inline-flex;padding:6px 16px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);color:var(--blue);font-size:.88rem;font-weight:700;letter-spacing:1.5px}
+header{text-align:center;margin-bottom:2.2rem}
+h1{font-size:clamp(2rem,4.5vw,3rem);font-weight:800;margin:.7rem 0;background:linear-gradient(135deg,#fff 30%,#94a3b8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:var(--sub);line-height:1.7;max-width:620px;margin:0 auto}
+.toolbar{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;margin-bottom:1.6rem;padding:.85rem 1.25rem;background:rgba(15,23,42,.65);border:1px solid var(--border);border-radius:16px}
+.search-box{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.search-box input{width:100%;background:transparent;border:0;color:var(--text);font:inherit;outline:none;padding:6px 0}
+.search-box input::placeholder{color:#7d8ea6}
+.status{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{font-variant-numeric:tabular-nums;font-size:.88rem;color:var(--sub);background:rgba(255,255,255,.05);padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08)}
+.btn{font:inherit;font-weight:700;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);padding:8px 16px;border-radius:10px}
+.btn:hover{border-color:var(--blue)}
+.btn.primary{background:var(--blue);color:#04101f;border-color:var(--blue)}
+.btn.danger{color:#fca5a5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:1.5rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:1.7rem;display:flex;flex-direction:column;transition:transform .25s,border-color .25s,background .25s}
+.card:hover{transform:translateY(-5px);background:var(--card-hover);border-color:rgba(56,189,248,.55)}
+.card.featured{border-color:rgba(251,191,36,.5);background:linear-gradient(145deg,rgba(251,191,36,.08),rgba(255,255,255,.03))}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.1rem}
+.icon{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.tag{font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:8px;background:rgba(56,189,248,.15);color:var(--blue);border:1px solid rgba(56,189,248,.3)}
+.card.featured .tag{background:rgba(251,191,36,.18);color:var(--gold);border-color:rgba(251,191,36,.4)}
+.card h2{font-size:1.28rem;margin-bottom:.55rem}
+.card p{color:var(--sub);line-height:1.65;font-size:.95rem;margin-bottom:1rem}
+.file{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;color:#7d8ea6;margin-bottom:1.1rem;word-break:break-all}
+.actions{display:flex;gap:10px;margin-top:auto;flex-wrap:wrap}
+.launch{flex:1;text-align:center;text-decoration:none;padding:11px 16px;border-radius:12px;font-weight:800;color:#090d16;background:#f8fafc;min-width:130px}
+.launch:hover{background:var(--blue)}
+.card.featured .launch{background:linear-gradient(135deg,#fde047,#f59e0b)}
+.empty{grid-column:1/-1;text-align:center;padding:3rem 1rem;color:var(--sub);border:1px dashed var(--border);border-radius:18px}
+footer{text-align:center;padding:0 1rem 1.6rem;color:#7d8ea6;font-size:.86rem;line-height:1.7}
+dialog{border:1px solid var(--border);border-radius:18px;padding:24px;width:min(560px,94vw);background:#0f172a;color:var(--text);max-height:88dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog h2{margin-bottom:6px}.hint{color:var(--sub);font-size:.88rem;line-height:1.6;margin-bottom:14px}
+.field{display:block;font-weight:700;margin-bottom:12px;font-size:.92rem}
+.field input,.field textarea{width:100%;margin-top:6px;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text)}
+.check{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:14px}
+.dialog-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.spacer{flex:1}
+.toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,16px);background:#1e293b;color:#fff;border:1px solid rgba(56,189,248,.45);padding:10px 22px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div><div class="orb orb1" aria-hidden="true"></div><div class="orb orb2" aria-hidden="true"></div>
+<div class="container">
+  <nav class="topnav" aria-label="導覽">
+    <a class="back-link" href="../../">← 回到中央頁</a>
+    <span class="pill">🏫 校務工具子中控台</span>
+  </nav>
+  <header>
+    <h1>校園行政與舞台工具箱</h1>
+    <p class="subtitle">活動抽獎、QR 宣導看板與舞台計時器集中開啟，支援全螢幕投影。下方連結清單可自行新增、編輯，保存在這台裝置。</p>
+  </header>
+  <div class="toolbar">
+    <label class="search-box">🔍<input type="search" id="searchInput" placeholder="搜尋工具名稱、用途或連結…" aria-label="搜尋工具"></label>
+    <div class="status">
+      <span class="badge" id="toolCount"></span>
+      <span class="badge" id="liveClock" aria-label="目前時間">🕒 --:--:--</span>
+      <button class="btn" type="button" id="addBtn">＋ 新增連結</button>
+      <button class="btn" type="button" id="resetBtn">恢復預設清單</button>
+    </div>
+  </div>
+  <main class="grid" id="toolGrid"></main>
+</div>
+<footer>連結清單只保存在本機瀏覽器（localStorage）｜投影時可按 F11 切換全螢幕</footer>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form method="dialog" id="editorForm">
+    <h2 id="editorTitle">編輯連結</h2>
+    <p class="hint">連結可以是同資料夾的工具檔名（例如 <code>timer.html</code>）、相對路徑，或完整的 https:// 網址。</p>
+    <label class="field">工具名稱<input id="fTitle" type="text" maxlength="60" required placeholder="例如：舞台計時器"></label>
+    <label class="field">連結<input id="fUrl" type="text" required placeholder="timer.html 或 https://…"></label>
+    <label class="field">圖示（emoji）<input id="fIcon" type="text" maxlength="4" placeholder="🧰"></label>
+    <label class="field">標籤<input id="fTag" type="text" maxlength="20" placeholder="例如：舞台控場"></label>
+    <label class="field">說明<textarea id="fDesc" rows="3" maxlength="200" placeholder="這個工具的用途…"></textarea></label>
+    <label class="check"><input type="checkbox" id="fFeatured"> 設為主打工具（金色卡片）</label>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="deleteBtn">刪除此連結</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="cancelBtn">取消</button>
+      <button type="submit" class="btn primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const STORAGE_KEY='school-tools-links-v1';
+const DEFAULT_TOOLS=[
+  {id:'xmas',title:'校園聖誕節抽獎系統',url:'./xmas-lottery2026.html',icon:'🎄',tag:'★ 活動正式版',featured:true,
+   desc:'3D 星光名單球體抽獎：貼上匯入名單、防重複中獎、多輪獎項、慶祝特效與中獎名單匯出。'},
+  {id:'qr',title:'大螢幕 QR Code 宣導看板',url:'./qr-board.html',icon:'📱',tag:'朝會 / 宣導',featured:false,
+   desc:'高對比 QR Code 與超大網址看板，深淺色切換、常用書籤、下載 QR 圖檔。'},
+  {id:'timer',title:'舞台活動倒數計時器',url:'./timer.html',icon:'⏱️',tag:'舞台控場',featured:false,
+   desc:'超大倒數看板：30 秒提醒、最後 10 秒警示、超時正數計時與鍵盤快捷鍵，預設時間可自訂。'},
+  {id:'xmas-alt',title:'聖誕節活動抽獎系統（備用版）',url:'./christmas-lottery.html',icon:'🎁',tag:'測試 / 備用版',featured:false,
+   desc:'同系列抽獎工具的備用版本，可作單輪抽獎測試或正式版的備援。'}
+];
+let tools=[];
+let editingId=null;
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400);}
+const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function validUrl(u){
+  u=String(u||'').trim();
+  if(!u||/^(javascript|data|vbscript):/i.test(u))return null;
+  if(/^https?:\/\//i.test(u)){try{return new URL(u).href;}catch(e){return null;}}
+  if(/^[\w\-./#?=&%~+]+$/.test(u))return u.startsWith('.')||u.startsWith('/')?u:'./'+u;
+  return null;
+}
+function sanitize(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const title=String(raw.title||'').trim().slice(0,60);
+  const url=validUrl(raw.url);
+  if(!title||!url)return null;
+  return {id:typeof raw.id==='string'&&raw.id?raw.id:uid(),title,url,
+    icon:String(raw.icon||'🧰').slice(0,4)||'🧰',tag:String(raw.tag||'自訂工具').slice(0,20),
+    desc:String(raw.desc||'').slice(0,200),featured:!!raw.featured};
+}
+function load(){
+  try{
+    const parsed=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+    if(Array.isArray(parsed)){tools=parsed.map(sanitize).filter(Boolean);return;}
+  }catch(e){}
+  tools=DEFAULT_TOOLS.map(sanitize);
+}
+function save(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(tools));}
+  catch(e){toast('⚠️ 本機儲存失敗（空間不足或瀏覽器限制）');}
+}
+
+function render(){
+  const q=$('searchInput').value.trim().toLowerCase();
+  const list=tools.filter(t=>!q||(t.title+' '+t.desc+' '+t.url+' '+t.tag).toLowerCase().includes(q));
+  const grid=$('toolGrid');grid.innerHTML='';
+  $('toolCount').textContent=`📦 共 ${tools.length} 項工具`;
+  if(!list.length){
+    grid.innerHTML='<div class="empty">找不到符合的工具。換個關鍵字，或點「＋ 新增連結」加入。</div>';
+    return;
+  }
+  list.forEach(item=>{
+    const card=document.createElement('article');
+    card.className='card'+(item.featured?' featured':'');
+    const top=document.createElement('div');top.className='card-top';
+    const icon=document.createElement('span');icon.className='icon';icon.textContent=item.icon;icon.setAttribute('aria-hidden','true');
+    const tag=document.createElement('span');tag.className='tag';tag.textContent=item.tag;
+    top.append(icon,tag);
+    const h=document.createElement('h2');h.textContent=item.title;
+    const p=document.createElement('p');p.textContent=item.desc||'點擊開啟此工具。';
+    const file=document.createElement('span');file.className='file';file.textContent='🔗 '+item.url;
+    const actions=document.createElement('div');actions.className='actions';
+    const launch=document.createElement('a');
+    launch.className='launch';launch.href=item.url;launch.target='_blank';launch.rel='noopener';
+    launch.textContent=item.featured?'啟動正式版 ↗':'開啟工具 ↗';
+    launch.setAttribute('aria-label',`開啟 ${item.title}（新分頁）`);
+    const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='🔗 複製';
+    copy.setAttribute('aria-label',`複製 ${item.title} 的連結`);
+    copy.addEventListener('click',()=>copyUrl(item));
+    const edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent='✏️ 編輯';
+    edit.setAttribute('aria-label',`編輯 ${item.title}`);
+    edit.addEventListener('click',()=>openEditor(item.id));
+    actions.append(launch,copy,edit);
+    card.append(top,h,p,file,actions);
+    grid.appendChild(card);
+  });
+}
+async function copyUrl(item){
+  let full=item.url;
+  try{full=new URL(item.url,window.location.href).href;}catch(e){}
+  try{await navigator.clipboard.writeText(full);toast('✅ 已複製連結：'+item.title);}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=full;document.body.appendChild(ta);
+    ta.select();try{document.execCommand('copy');toast('✅ 已複製連結：'+item.title);}
+    catch(_){toast('⚠️ 複製失敗，請手動複製：'+full);}
+    ta.remove();
+  }
+}
+
+function openEditor(id){
+  editingId=id||null;
+  const item=id?tools.find(t=>t.id===id):null;
+  $('editorTitle').textContent=item?'編輯連結':'新增連結';
+  $('deleteBtn').style.visibility=item?'visible':'hidden';
+  $('fTitle').value=item?item.title:'';
+  $('fUrl').value=item?item.url:'';
+  $('fIcon').value=item?item.icon:'🧰';
+  $('fTag').value=item?item.tag:'自訂工具';
+  $('fDesc').value=item?item.desc:'';
+  $('fFeatured').checked=item?item.featured:false;
+  $('editor').showModal();$('fTitle').focus();
+}
+$('editorForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const data=sanitize({id:editingId||undefined,title:$('fTitle').value,url:$('fUrl').value,
+    icon:$('fIcon').value,tag:$('fTag').value,desc:$('fDesc').value,featured:$('fFeatured').checked});
+  if(!data){toast('⚠️ 請確認名稱與連結格式（檔名、相對路徑或 https:// 網址）');return;}
+  if(editingId){
+    const i=tools.findIndex(t=>t.id===editingId);
+    if(i>=0)tools[i]=data;
+    toast('已儲存：'+data.title);
+  }else{tools.push(data);toast('已新增：'+data.title);}
+  save();render();$('editor').close();
+});
+$('cancelBtn').addEventListener('click',()=>$('editor').close());
+$('deleteBtn').addEventListener('click',()=>{
+  const item=tools.find(t=>t.id===editingId);if(!item)return;
+  if(!confirm(`確定刪除連結「${item.title}」嗎？（不會刪除工具本身）`))return;
+  tools=tools.filter(t=>t.id!==editingId);
+  save();render();$('editor').close();toast('已刪除連結：'+item.title);
+});
+$('addBtn').addEventListener('click',()=>openEditor(null));
+$('resetBtn').addEventListener('click',()=>{
+  if(!confirm('恢復預設連結清單將取代目前自訂清單，確定嗎？'))return;
+  tools=DEFAULT_TOOLS.map(sanitize);save();render();toast('已恢復預設清單');
+});
+$('searchInput').addEventListener('input',render);
+
+function updateClock(){
+  const now=new Date();
+  $('liveClock').textContent='📅 '+now.toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit',weekday:'short'})
+    +' 🕒 '+now.toLocaleTimeString('zh-TW',{hour12:false});
+}
+setInterval(updateClock,1000);updateClock();
+load();render();
+</script>
+</body>
+</html>

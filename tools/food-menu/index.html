@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>輕鬆點餐系統</title>
+<style>
+:root{--bg:#fff7ed;--card:#fff;--ink:#292524;--muted:#78716c;--accent:#ea580c;--accent2:#16a34a;--line:#fed7aa;--radius:16px}
+*{box-sizing:border-box}body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(160deg,#fff7ed,#ffedd5);color:var(--ink);margin:0;padding:20px;min-height:100vh}
+a.back{display:inline-block;color:#9a3412;font-weight:700;text-decoration:none;margin-bottom:8px}a.back:hover{text-decoration:underline}
+h1{text-align:center;margin:.2em 0} .sub{text-align:center;color:var(--muted);margin-top:0}
+.container{display:flex;gap:20px;max-width:1080px;margin:0 auto;align-items:flex-start}
+section{background:var(--card);border-radius:var(--radius);box-shadow:0 6px 24px rgba(154,52,18,.12);padding:20px}
+.menu-section{flex:2}.cart-section{flex:1;position:sticky;top:16px}
+button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:9px 16px;font-weight:700;transition:.15s}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.btn-add{background:var(--accent);color:#fff}.btn-checkout{background:var(--accent2);color:#fff;flex:1}.btn-print{background:#0284c7;color:#fff;flex:1}
+.btn-ghost{background:#fff7ed;color:#9a3412;border:1px solid var(--line)}.btn-danger{background:#fee2e2;color:#b91c1c}
+.menu-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid #ffedd5}
+.price{color:var(--accent);font-weight:800}.cat{font-size:.78em;background:#ffedd5;color:#9a3412;border-radius:99px;padding:2px 8px;margin-left:6px}
+.empty{color:var(--muted);text-align:center;padding:28px 8px}
+#cart-list{list-style:none;padding:0;margin:0}#cart-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #e7e5e4;font-size:.95em}
+.qty{display:flex;align-items:center;gap:4px;margin-left:auto}.qty button{padding:2px 10px;background:#f5f5f4}
+.total-price{font-size:1.3em;font-weight:800;text-align:right;margin-top:16px;border-top:2px solid var(--ink);padding-top:10px}
+.action-btns{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.toolbar input[type=search]{flex:1;min-width:140px;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit}
+details{margin-top:18px;border-top:1px dashed var(--line);padding-top:12px}summary{cursor:pointer;font-weight:800;color:#9a3412}
+.edit-row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.edit-row input{padding:8px;border:1px solid #d6d3d1;border-radius:8px;font:inherit}
+.edit-row .e-name{flex:2;min-width:110px}.edit-row .e-cat{flex:1;min-width:80px}.edit-row .e-price{width:90px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#292524;color:#fff;padding:12px 22px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:760px){.container{flex-direction:column}.menu-section,.cart-section{width:100%}.cart-section{position:static}body{padding:12px}}
+@media print{body{background:#fff;padding:0}.menu-section,.action-btns,.no-print{display:none!important}.cart-section{box-shadow:none;width:100%}}
+</style>
+</head>
+<body>
+<a class="back" href="../../">← 回到中央頁</a>
+<h1>🍔 輕鬆點餐系統</h1>
+<p class="sub">點選餐點加入訂單，右側即時計算總金額；菜單可編輯並自動保存。</p>
+<div class="container">
+  <section class="menu-section" aria-label="菜單">
+    <h2>菜單列表</h2>
+    <div class="toolbar no-print">
+      <input type="search" id="search" placeholder="搜尋餐點…" aria-label="搜尋餐點">
+    </div>
+    <div id="menu-container"></div>
+    <details class="no-print" id="editor">
+      <summary>✏️ 編輯菜單（教師用）</summary>
+      <div id="edit-list"></div>
+      <div class="toolbar">
+        <button class="btn-ghost" id="add-item">＋ 新增品項</button>
+        <button class="btn-ghost" id="export-btn">匯出 JSON</button>
+        <button class="btn-ghost" id="import-btn">匯入 JSON</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden aria-label="選擇菜單 JSON 檔">
+        <button class="btn-danger" id="reset-btn">恢復預設菜單</button>
+      </div>
+      <p style="color:var(--muted);font-size:.88em">修改即自動存入此裝置（localStorage）。匯入格式：<code>[{"name":"餐點","price":50,"category":"主餐"}]</code>，價格須為 0 以上的整數。</p>
+    </details>
+  </section>
+  <section class="cart-section" aria-label="目前訂單">
+    <h2>目前訂單</h2>
+    <ul id="cart-list"></ul>
+    <p class="empty" id="cart-empty">訂單是空的，點左邊「加入訂單」開始吧！</p>
+    <div class="total-price">總金額：$<span id="total-amount">0</span></div>
+    <div class="action-btns">
+      <button class="btn-checkout" id="checkout-btn">確認結帳</button>
+      <button class="btn-print" id="print-btn">🖨️ 列印此單</button>
+      <button class="btn-ghost" id="clear-btn">清空</button>
+    </div>
+    <p id="last-order" style="color:var(--muted);font-size:.9em" aria-live="polite"></p>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const LS_MENU="food-menu:menu:v1", LS_CART="food-menu:cart:v1";
+const DEFAULT_MENU=[
+ {id:1,name:"經典牛肉漢堡",price:120,category:"主餐"},
+ {id:2,name:"香脆炸雞排",price:90,category:"主餐"},
+ {id:3,name:"黃金起司薯條",price:60,category:"點心"},
+ {id:4,name:"冰鎮可樂",price:40,category:"飲料"},
+ {id:5,name:"無糖綠茶",price:35,category:"飲料"}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k,f){try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}}
+let toastTimer;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
+function validMenu(arr){
+  if(!Array.isArray(arr))return null;
+  const out=[];let id=1;
+  for(const it of arr){
+    if(!it||typeof it.name!=="string"||!it.name.trim())continue;
+    const price=Math.round(Number(it.price));
+    if(!Number.isFinite(price)||price<0||price>100000)continue;
+    out.push({id:id++,name:it.name.trim().slice(0,40),price,category:String(it.category||"").trim().slice(0,12)});
+  }
+  return out.length?out:null;
+}
+let menuItems=validMenu(load(LS_MENU,null))||structuredClone(DEFAULT_MENU);
+let cart=(load(LS_CART,[])||[]).filter(c=>menuItems.some(m=>m.id===c.id)&&Number.isInteger(c.quantity)&&c.quantity>0)
+  .map(c=>({...menuItems.find(m=>m.id===c.id),quantity:Math.min(c.quantity,99)}));
+
+function saveAll(){store(LS_MENU,menuItems);store(LS_CART,cart.map(({id,quantity})=>({id,quantity})))}
+function renderMenu(){
+  const q=$("search").value.trim();
+  const list=menuItems.filter(m=>!q||m.name.includes(q)||m.category.includes(q));
+  $("menu-container").innerHTML=list.length?list.map(m=>
+    `<div class="menu-item"><span><b>${esc(m.name)}</b>${m.category?`<span class="cat">${esc(m.category)}</span>`:""} <span class="price">$${m.price}</span></span>
+     <button class="btn-add" data-add="${m.id}" aria-label="把${esc(m.name)}加入訂單">加入訂單</button></div>`).join("")
+    :`<p class="empty">${menuItems.length?"找不到符合的餐點。":"菜單是空的，請在下方「編輯菜單」新增品項或恢復預設菜單。"}</p>`;
+  $("menu-container").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addToCart(+b.dataset.add));
+}
+function renderEditor(){
+  $("edit-list").innerHTML=menuItems.map(m=>
+   `<div class="edit-row" data-id="${m.id}">
+      <input class="e-name" value="${esc(m.name)}" maxlength="40" aria-label="品項名稱">
+      <input class="e-cat" value="${esc(m.category)}" maxlength="12" placeholder="分類" aria-label="分類">
+      <input class="e-price" type="number" min="0" max="100000" step="1" value="${m.price}" aria-label="價格">
+      <button class="btn-danger" data-del="${m.id}" aria-label="刪除${esc(m.name)}">刪除</button>
+    </div>`).join("")||`<p class="empty">目前沒有品項。</p>`;
+  $("edit-list").querySelectorAll(".edit-row").forEach(row=>{
+    const id=+row.dataset.id;
+    row.querySelectorAll("input").forEach(inp=>inp.onchange=()=>updateItem(id,row));
+  });
+  $("edit-list").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    menuItems=menuItems.filter(m=>m.id!==+b.dataset.del);
+    cart=cart.filter(c=>c.id!==+b.dataset.del);
+    saveAll();renderAll();toast("已刪除品項");
+  });
+}
+function updateItem(id,row){
+  const item=menuItems.find(m=>m.id===id);if(!item)return;
+  const name=row.querySelector(".e-name").value.trim();
+  const price=Math.round(Number(row.querySelector(".e-price").value));
+  if(!name){toast("名稱不能空白，已還原");renderEditor();return}
+  if(!Number.isFinite(price)||price<0){toast("價格須為 0 以上的數字，已還原");renderEditor();return}
+  item.name=name;item.price=price;item.category=row.querySelector(".e-cat").value.trim();
+  const inCart=cart.find(c=>c.id===id);if(inCart)Object.assign(inCart,{name,price,category:item.category});
+  saveAll();renderMenu();updateCartUI();toast("菜單已保存");
+}
+function addToCart(id){
+  const item=menuItems.find(m=>m.id===id);if(!item)return;
+  const ex=cart.find(c=>c.id===id);
+  if(ex){if(ex.quantity>=99){toast("數量已達上限 99");return}ex.quantity++}
+  else cart.push({...item,quantity:1});
+  saveAll();updateCartUI();toast(`已加入 ${item.name}`);
+}
+function updateCartUI(){
+  let total=0;
+  $("cart-list").innerHTML=cart.map(c=>{const sub=c.price*c.quantity;total+=sub;return `
+    <li><span>${esc(c.name)}</span>
+      <span class="qty"><button data-dec="${c.id}" aria-label="減少${esc(c.name)}">−</button>${c.quantity}
+      <button data-inc="${c.id}" aria-label="增加${esc(c.name)}">＋</button></span>
+      <b>$${sub}</b><button class="btn-danger" data-rm="${c.id}" aria-label="移除${esc(c.name)}">✕</button></li>`}).join("");
+  $("cart-empty").style.display=cart.length?"none":"block";
+  $("total-amount").textContent=total;
+  $("checkout-btn").disabled=$("print-btn").disabled=$("clear-btn").disabled=!cart.length;
+  const bind=(attr,fn)=>$("cart-list").querySelectorAll(`[${attr}]`).forEach(b=>b.onclick=()=>fn(+b.getAttribute(attr)));
+  bind("data-inc",id=>addToCart(id));
+  bind("data-dec",id=>{const c=cart.find(x=>x.id===id);if(c){c.quantity--;if(c.quantity<=0)cart=cart.filter(x=>x.id!==id);saveAll();updateCartUI()}});
+  bind("data-rm",id=>{cart=cart.filter(x=>x.id!==id);saveAll();updateCartUI()});
+}
+function renderAll(){renderMenu();renderEditor();updateCartUI()}
+$("search").addEventListener("input",renderMenu);
+$("add-item").onclick=()=>{
+  const id=menuItems.reduce((mx,m)=>Math.max(mx,m.id),0)+1;
+  menuItems.push({id,name:"新餐點",price:50,category:""});
+  saveAll();renderAll();
+  const rows=$("edit-list").querySelectorAll(".e-name");rows[rows.length-1]?.select();
+};
+$("reset-btn").onclick=()=>{
+  if(!confirm("確定恢復預設菜單？自訂菜單與目前訂單將被清除。"))return;
+  menuItems=structuredClone(DEFAULT_MENU);cart=[];saveAll();renderAll();toast("已恢復預設菜單");
+};
+$("export-btn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(menuItems.map(({name,price,category})=>({name,price,category})),null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="menu.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("菜單已匯出");
+};
+$("import-btn").onclick=()=>$("import-file").click();
+$("import-file").onchange=e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  f.text().then(t=>{
+    const parsed=validMenu(JSON.parse(t));
+    if(!parsed){toast("匯入失敗：格式不正確或沒有有效品項");return}
+    menuItems=parsed;cart=[];saveAll();renderAll();toast(`已匯入 ${parsed.length} 個品項`);
+  }).catch(()=>toast("匯入失敗：不是有效的 JSON 檔"));
+};
+$("clear-btn").onclick=()=>{cart=[];saveAll();updateCartUI();toast("訂單已清空")};
+$("checkout-btn").onclick=()=>{
+  if(!cart.length){toast("目前訂單是空的喔！");return}
+  const total=cart.reduce((s,c)=>s+c.price*c.quantity,0);
+  const count=cart.reduce((s,c)=>s+c.quantity,0);
+  $("last-order").textContent=`上一筆訂單：${count} 份餐點，總金額 $${total}（${new Date().toLocaleTimeString("zh-TW")}）`;
+  cart=[];saveAll();updateCartUI();toast(`結帳成功！總金額 $${total}`);
+};
+$("print-btn").onclick=()=>{if(!cart.length){toast("目前沒有資料可以列印！");return}window.print()};
+renderAll();
+</script>
+</body>
+</html>

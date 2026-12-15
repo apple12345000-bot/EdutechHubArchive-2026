@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌸 魔法生字花 🌸</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --bg-color: #F9FBE7;
+            --center-color: #FFEB3B;
+            --petal-color: #FFCDD2;
+            --line-color: #81C784;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Microsoft JhengHei';
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2.5em;
+            text-shadow: 2px 2px 0px white;
+            margin-bottom: 20px;
+        }
+
+        /* 出題面板區塊 */
+        #setup-panel {
+            max-width: 700px;
+            margin: 0 auto 30px auto;
+            text-align: left;
+        }
+
+        .flower-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            border: 2px solid #E0E0E0;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .flower-card h3 {
+            margin-top: 0;
+            color: #388E3C;
+            border-bottom: 2px dashed #C8E6C9;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-delete-card {
+            background-color: #FF5252;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            width: auto;
+        }
+        .btn-delete-card:hover { background-color: #D32F2F; }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .form-row label {
+            font-weight: bold;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        input[type="text"], select {
+            padding: 10px;
+            font-size: 1.1em;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+        }
+        
+        input[type="text"]:focus, select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .core-input {
+            width: 80px;
+            text-align: center;
+            font-size: 1.3em !important;
+            font-weight: bold;
+        }
+
+        .radicals-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #F1F8E9;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .radical-item {
+            width: 60px;
+            text-align: center;
+        }
+
+        /* 底部按鈕區 */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: transform 0.1s, background 0.3s;
+        }
+
+        button:hover { background-color: #388E3C; }
+        button:active { transform: scale(0.98); }
+
+        .btn-secondary { background-color: #FF9800; width: auto; }
+        .btn-secondary:hover { background-color: #F57C00; }
+        .btn-add { background-color: #8D6E63; }
+        .btn-add:hover { background-color: #6D4C41; }
+        .btn-share { background-color: #2196F3; }
+        .btn-share:hover { background-color: #1976D2; }
+
+        /* 遊戲區塊 (與之前相同) */
+        #game-board { display: none; flex-wrap: wrap; justify-content: center; gap: 40px; padding: 20px; }
+        .flower-container { position: relative; width: 500px; height: 500px; background: white; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 20px; overflow: hidden; }
+        .stem-line { position: absolute; top: 50%; left: 50%; width: 4px; height: 160px; background-color: var(--line-color); transform-origin: top center; z-index: 1; }
+        .center-core { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80px; height: 80px; background-color: var(--center-color); border: 4px solid #FBC02D; border-radius: 50%; z-index: 3; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .center-core input { width: 80%; text-align: center; font-size: 2em; font-weight: bold; border: none; background: transparent; outline: none; }
+        .petal-group { position: absolute; top: 50%; left: 50%; z-index: 2; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(-180px) rotate(calc(-1 * var(--angle))); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .radical-input { width: 50px; height: 50px; background-color: var(--petal-color); border: 3px solid #E57373; border-radius: 50%; text-align: center; font-size: 1.5em; font-weight: bold; outline: none; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+        .word-input { width: 100px; padding: 8px; border: 2px dashed #90CAF9; background-color: #E3F2FD; border-radius: 10px; text-align: center; font-size: 1.2em; outline: none; transition: border 0.3s; }
+        .word-input:focus, .radical-input:focus { border-style: solid; border-color: #2196F3; }
+        .control-bar { margin: 20px 0; display: none; }
+
+    
+        /* === 強化層 === */
+        *{box-sizing:border-box}
+        body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#f4fbe9,#fffdf2)}
+        :focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+        .back-nav{max-width:900px;margin:0 auto 6px;text-align:left}
+        .back-nav a{display:inline-block;color:#2e7d32;background:#fff;border:1px solid #a5d6a7;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700}
+        .back-nav a:hover{background:#e8f5e9}
+        button{font-family:inherit}
+        button:disabled{opacity:.5;cursor:not-allowed}
+        .tool-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+        .tool-btn{width:auto;background:#fff;color:#2e7d32;border:1.5px solid #81c784;padding:9px 14px;border-radius:999px;font-size:1rem}
+        .tool-btn:hover{background:#e8f5e9}
+        #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,560px);text-align:center;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+        #toast.show{opacity:1;transform:translateX(-50%)}
+        #progress-wrap{max-width:700px;margin:0 auto 8px;display:none}
+        #progress-bar{height:14px;background:#e0e0e0;border-radius:999px;overflow:hidden}
+        #progress-fill{height:100%;width:0;background:linear-gradient(90deg,#66bb6a,#2e7d32);transition:width .3s}
+        #progress-text{font-weight:700;color:#33691e;margin-top:6px}
+        /* 花朵依螢幕縮放（原本固定 500px，手機會溢出） */
+        .flower-container{--fs:min(500px,92vw);width:var(--fs);height:var(--fs)}
+        .stem-line{height:calc(var(--fs)*0.34)}
+        .center-core{width:calc(var(--fs)*0.17);height:calc(var(--fs)*0.17);min-width:56px;min-height:56px}
+        .center-core input{font-size:clamp(1.2rem,6vw,2rem)}
+        .petal-group{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(var(--fs)*-0.37)) rotate(calc(-1 * var(--angle)))}
+        .radical-input{width:clamp(40px,11vw,54px);height:clamp(40px,11vw,54px);font-size:clamp(1.05rem,4vw,1.5rem)}
+        .word-input{width:clamp(72px,20vw,104px);font-size:clamp(.95rem,3.6vw,1.2rem)}
+        input[readonly]{background:rgba(0,0,0,.04)}
+        .form-row{flex-wrap:wrap}
+        .action-buttons{flex-wrap:wrap}
+        .action-buttons button{flex:1 1 200px}
+        @media (max-width:560px){body{padding:14px 10px}h1{font-size:1.9em}.flower-card{padding:16px 12px}#game-board{gap:18px;padding:8px 0}}
+        @media print{.back-nav,#setup-panel,.control-bar{display:none!important}body{background:#fff}.flower-container{box-shadow:none;border:1.5px solid #bbb;break-inside:avoid}}
+        @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+
+    </style>
+</head>
+<body>
+    <nav class="back-nav" aria-label="導覽"><a href="../../">← 回到中央頁</a></nav>
+
+    <h1 id="main-title">🌸 魔法生字花 🌸</h1>
+
+    <div id="setup-panel">
+        <p style="text-align: center; color: #666;">✨ 老師出題專區 ✨<br>請在下方新增卡片並填入題目，系統會自動生成對應的花朵。</p>
+        
+        <div id="cards-container">
+            </div>
+
+        <button class="btn-add" onclick="addFlowerCard()">➕ 新增一朵花</button>
+
+        <div class="action-buttons">
+            <button onclick="previewGame()">👁️ 預覽畫面</button>
+            <button class="btn-share" id="btn-copy-link" onclick="generateAndCopyLink()">🔗 複製學生專屬連結</button>
+        </div>
+        <div class="tool-row">
+            <button type="button" class="tool-btn" id="btn-example">🌼 填入範例（昜）</button>
+            <button type="button" class="tool-btn" id="btn-export">⬇️ 匯出題目 JSON</button>
+            <button type="button" class="tool-btn" id="btn-import">⬆️ 匯入題目 JSON</button>
+            <input type="file" id="import-file" accept=".json,.txt" hidden>
+            <button type="button" class="tool-btn" onclick="window.print()">🖨️ 列印花朵</button>
+        </div>
+        <p style="color:#666;font-size:.9rem">出題內容會自動保存在這台裝置，下次打開可直接繼續編輯。</p>
+    </div>
+
+    <div class="control-bar" id="control-bar">
+        <button class="btn-secondary" onclick="resetSetup()">🔄 返回修改題目</button>
+    </div>
+
+    <div id="progress-wrap"><div id="progress-bar"><div id="progress-fill"></div></div><div id="progress-text" role="status"></div></div>
+    <div id="game-board"></div>
+
+    <script>
+        let cardCount = 0;
+        function escAttr(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+        function normalizeData(raw){
+            if(!Array.isArray(raw)) return null;
+            const out=[];
+            raw.slice(0,12).forEach(function(d){
+                if(!d||typeof d!=='object') return;
+                const core=String(d.c==null?'':d.c).trim().slice(0,2);
+                let radicals=Array.isArray(d.r)?d.r.map(function(x){return String(x==null?'':x).trim().slice(0,2);}):[];
+                radicals=radicals.slice(0,8);
+                while(radicals.length<3) radicals.push('');
+                out.push({c:core,r:radicals});
+            });
+            return out.length?out:null;
+        }
+        let toastTimer=null;
+        function showToast(msg){ let t=document.getElementById('toast');
+            if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+            t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer);
+            toastTimer=setTimeout(function(){t.classList.remove('show');},3400); }
+
+        // 頁面載入時檢查是否為學生模式
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            const studentData = params.get('data');
+            
+            if (studentData) {
+                // 學生模式：直接解析資料並顯示遊戲畫面
+                try {
+                    const parsedData = normalizeData(JSON.parse(decodeURIComponent(studentData)));
+                    if(!parsedData) throw new Error('bad data');
+                    document.getElementById('setup-panel').style.display = 'none';
+                    buildGameBoard(parsedData, true);
+                } catch (e) {
+                    showToast("題目連結似乎有損壞，請老師重新提供連結；先顯示出題區供檢查"); addFlowerCard();
+                }
+            } else {
+                // 老師模式：預設給一張空白卡片
+                addFlowerCard();
+            }
+        }
+
+        // 新增一張出題卡片
+        function addFlowerCard() {
+            if(document.querySelectorAll('.flower-card').length>=12){ showToast('最多 12 朵花，連結才不會太長'); return null; }
+            cardCount++;
+            const container = document.getElementById('cards-container');
+            const card = document.createElement('div');
+            card.className = 'flower-card';
+            card.id = `card-${cardCount}`;
+            
+            card.innerHTML = `
+                <h3>
+                    <span>🌻 第 ${cardCount} 朵花</span>
+                    <button class="btn-delete-card" onclick="removeCard('${card.id}')">刪除此花</button>
+                </h3>
+                <div class="form-row">
+                    <label>母字 (中心)：</label>
+                    <input type="text" class="core-input" maxlength="2" placeholder="如: 昜" aria-label="母字">
+                    
+                    <label style="margin-left: 20px;">花瓣數量：</label>
+                    <select class="petal-select" aria-label="花瓣數量" onchange="updateRadicalInputs('${card.id}')">
+                        <option value="3">3 瓣</option>
+                        <option value="4" selected>4 瓣</option>
+                        <option value="5">5 瓣</option>
+                        <option value="6">6 瓣</option>
+                        <option value="7">7 瓣</option>
+                        <option value="8">8 瓣</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label>部首設定：<br><small style="font-weight:normal; color:#888;">留白代表讓學生自己想</small></label>
+                    <div class="radicals-container" id="radicals-${cardCount}">
+                        </div>
+                </div>
+            `;
+            container.appendChild(card);
+            updateRadicalInputs(card.id); // 初始化部首輸入框
+            updateCardTitles();
+            return card;
+        }
+
+        // 刪除卡片
+        function removeCard(cardId) {
+            if(document.querySelectorAll('.flower-card').length<=1){ showToast('至少保留一朵花'); return; }
+            const card = document.getElementById(cardId);
+            if(card) card.remove();
+            updateCardTitles();
+            if(window.__flowerSave) window.__flowerSave();
+        }
+
+        // 更新卡片標題編號
+        function updateCardTitles() {
+            const cards = document.querySelectorAll('.flower-card');
+            cards.forEach((card, index) => {
+                card.querySelector('h3 span').innerText = `🌻 第 ${index + 1} 朵花`;
+            });
+        }
+
+        // 根據花瓣數量，動態調整部首輸入框
+        function updateRadicalInputs(cardId) {
+            const card = document.getElementById(cardId);
+            const petalCount = parseInt(card.querySelector('.petal-select').value);
+            const radContainer = card.querySelector('.radicals-container');
+            
+            // 記住現有的輸入值
+            const existingInputs = Array.from(radContainer.querySelectorAll('.radical-item')).map(input => input.value);
+            
+            radContainer.innerHTML = ''; // 清空
+            
+            for(let i = 0; i < petalCount; i++) {
+                const val = existingInputs[i] || ''; // 填回之前輸入的字，沒有的話就空著
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'radical-item';
+                input.placeholder = `部首 ${i+1}`; input.setAttribute('aria-label', `部首 ${i+1}`);
+                input.value = val;
+                input.maxLength = 2;
+                radContainer.appendChild(input);
+            }
+        }
+
+        // 收集所有卡片的資料
+        function gatherData() {
+            const cards = document.querySelectorAll('.flower-card');
+            let dataList = [];
+            
+            cards.forEach(card => {
+                const core = card.querySelector('.core-input').value.trim();
+                const radicalInputs = card.querySelectorAll('.radical-item');
+                let radicals = [];
+                radicalInputs.forEach(input => {
+                    radicals.push(input.value.trim());
+                });
+                
+                // 為了縮短網址長度，使用短屬性名稱 c = core, r = radicals
+                dataList.push({ c: core, r: radicals });
+            });
+            return dataList;
+        }
+
+        // 老師預覽遊戲畫面
+        function previewGame() {
+            const data = gatherData();
+            if(data.length === 0) { showToast("請至少新增一朵花！"); return; }
+            if(data.some(function(d){return !d.c;})) showToast("提醒：有花朵還沒填母字，學生需要自己想喔");
+            document.getElementById('setup-panel').style.display = 'none';
+            document.getElementById('control-bar').style.display = 'block';
+            buildGameBoard(data, false);
+        }
+
+        // 產生並複製連結
+        function generateAndCopyLink() {
+            const data = gatherData();
+            if(data.length === 0) { showToast("請至少新增一朵花！"); return; }
+            if(data.some(function(d){return !d.c;})){ showToast("有花朵還沒填母字，請補上再複製連結"); return; }
+
+            // 將資料轉為 JSON 並編碼
+            const jsonString = JSON.stringify(data);
+            const encodedData = encodeURIComponent(jsonString);
+            const baseUrl = window.location.href.split('?')[0];
+            const shareUrl = baseUrl + "?data=" + encodedData;
+
+            // 複製到剪貼簿（Clipboard API 不可用時降級）
+            const copyPromise = (navigator.clipboard && navigator.clipboard.writeText)
+                ? navigator.clipboard.writeText(shareUrl)
+                : new Promise(function(resolve,reject){
+                    const ta=document.createElement('textarea'); ta.value=shareUrl;
+                    ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+                    ta.select();
+                    try{ document.execCommand('copy') ? resolve() : reject(new Error('copy failed')); }
+                    catch(e){ reject(e); }
+                    ta.remove();
+                  });
+            copyPromise.then(() => {
+                const btn = document.getElementById('btn-copy-link');
+                const originalText = btn.innerText;
+                const originalColor = btn.style.backgroundColor;
+                
+                // 按鈕視覺回饋
+                btn.innerText = "✅ 連結已成功複製！請直接貼給學生";
+                btn.style.backgroundColor = "#4CAF50";
+                
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.backgroundColor = originalColor;
+                }, 3000);
+            }).catch(err => {
+                window.prompt("複製失敗，請手動複製以下連結：", shareUrl);
+            });
+        }
+
+        // 建造遊戲畫面 (共用邏輯)
+        function buildGameBoard(dataList, isStudentMode) {
+            const gameBoard = document.getElementById('game-board');
+            gameBoard.innerHTML = '';
+            gameBoard.style.display = 'flex';
+
+            dataList.forEach(data => {
+                const flowerDiv = document.createElement('div');
+                flowerDiv.className = 'flower-container';
+
+                const coreDiv = document.createElement('div');
+                coreDiv.className = 'center-core';
+                
+                // 學生模式鎖定母字
+                const coreReadonly = isStudentMode ? "readonly" : "";
+                coreDiv.innerHTML = `<input type="text" value="${escAttr(data.c)}" placeholder="母字" aria-label="母字" maxlength="2" ${coreReadonly}>`;
+                flowerDiv.appendChild(coreDiv);
+
+                const petalCount = data.r.length;
+                const angleStep = 360 / petalCount;
+
+                for(let i = 0; i < petalCount; i++) {
+                    let currentAngle = i * angleStep;
+
+                    const line = document.createElement('div');
+                    line.className = 'stem-line';
+                    line.style.transform = `rotate(${currentAngle}deg)`;
+                    flowerDiv.appendChild(line);
+
+                    const petalGroup = document.createElement('div');
+                    petalGroup.className = 'petal-group';
+                    petalGroup.style.setProperty('--angle', `${currentAngle}deg`);
+
+                    const radicalVal = data.r[i] || "";
+                    // 學生模式時，若老師有設定部首，則鎖定不可改；若留白，則讓學生輸入
+                    const radicalReadonly = (isStudentMode && radicalVal !== "") ? "readonly" : "";
+                    
+                    petalGroup.innerHTML = `
+                        <input type="text" class="radical-input" value="${escAttr(radicalVal)}" placeholder="部首" aria-label="部首" maxlength="2" ${radicalReadonly}>
+                        <input type="text" class="word-input" placeholder="造詞" aria-label="造詞">
+                    `;
+                    flowerDiv.appendChild(petalGroup);
+                }
+                gameBoard.appendChild(flowerDiv);
+            });
+            
+            if(window.__flowerProgress) window.__flowerProgress();
+            // 學生模式隱藏標題，讓畫面更乾淨
+            if(isStudentMode) {
+                document.getElementById('main-title').innerText = "🌸 魔法生字花 作答區 🌸";
+            }
+        }
+
+        // 返回修改
+        function resetSetup() {
+            document.getElementById('setup-panel').style.display = 'block';
+            document.getElementById('control-bar').style.display = 'none';
+            document.getElementById('game-board').style.display = 'none';
+            document.getElementById('progress-wrap').style.display = 'none';
+        }
+    </script>
+
+<script>
+/* === 強化層：出題持久化 / 匯入匯出 / 作答進度（僅 localStorage） === */
+(function(){
+"use strict";
+var KEY="chinese-learning-flower-setup-v1";
+var isStudent=new URLSearchParams(location.search).has("data");
+function save(){
+  if(isStudent) return;
+  try{ localStorage.setItem(KEY, JSON.stringify(gatherData())); }catch(e){}
+}
+window.__flowerSave=save;
+function setCards(data){
+  var norm=normalizeData(data); if(!norm) return false;
+  document.getElementById("cards-container").innerHTML="";
+  norm.forEach(function(d){
+    var card=addFlowerCard(); if(!card) return;
+    card.querySelector(".core-input").value=d.c;
+    var sel=card.querySelector(".petal-select"); sel.value=String(d.r.length);
+    updateRadicalInputs(card.id);
+    card.querySelectorAll(".radical-item").forEach(function(inp,i){ inp.value=d.r[i]||""; });
+  });
+  updateCardTitles(); save(); return true;
+}
+if(!isStudent){
+  var saved=null;
+  try{ saved=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
+  if(saved&&normalizeData(saved)) setCards(saved);
+  document.getElementById("setup-panel").addEventListener("input",save);
+  document.getElementById("setup-panel").addEventListener("change",save);
+}
+document.getElementById("btn-example").addEventListener("click",function(){
+  setCards([{c:"昜",r:["日","木","氵","扌"]},{c:"青",r:["氵","日","目","言"]}]);
+  showToast("已填入範例：陽／楊／湯／揚、清／晴／睛／請");
+});
+document.getElementById("btn-export").addEventListener("click",function(){
+  var data=gatherData();
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="魔法生字花題目.json";
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+});
+var file=document.getElementById("import-file");
+document.getElementById("btn-import").addEventListener("click",function(){ file.click(); });
+file.addEventListener("change",function(){
+  var f=file.files&&file.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var data=JSON.parse(String(reader.result||""));
+      if(setCards(data)) showToast("已匯入題目");
+      else showToast("匯入失敗：格式需為 [{c:母字,r:[部首…]}]");
+    }catch(e){ showToast("匯入失敗：不是有效的 JSON 題目檔"); }
+    file.value="";
+  };
+  reader.onerror=function(){ showToast("讀取檔案失敗"); };
+  reader.readAsText(f);
+});
+/* 作答進度：造詞欄完成比例 */
+window.__flowerProgress=function(){
+  var wrap=document.getElementById("progress-wrap");
+  var words=Array.from(document.querySelectorAll("#game-board .word-input"));
+  if(!words.length){ wrap.style.display="none"; return; }
+  wrap.style.display="block";
+  var done=words.filter(function(w){return w.value.trim();}).length;
+  document.getElementById("progress-fill").style.width=Math.round(done/words.length*100)+"%";
+  document.getElementById("progress-text").textContent=
+    "造詞進度："+done+" / "+words.length+(done===words.length?"　🌸 全部完成，太棒了！":"");
+};
+document.getElementById("game-board").addEventListener("input",function(){ window.__flowerProgress(); });
+if(isStudent) window.__flowerProgress();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>互動教案：付錢小高手</title>
+<style>
+:root{--bg:#fffbeb;--card:#fff;--ink:#1c1917;--muted:#57534e;--teal:#0f766e;--teal2:#14b8a6;--line:#e7e5e4}
+*{box-sizing:border-box}body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(160deg,#fffbeb,#fef3c7);color:var(--ink);margin:0;padding:20px;min-height:100vh}
+.wrap{max-width:920px;margin:0 auto}a.back{color:var(--teal);font-weight:700;text-decoration:none}a.back:hover{text-decoration:underline}
+h1{text-align:center;color:#134e4a;font-size:clamp(2rem,6vw,3rem);margin:.2em 0}.sub{text-align:center;color:var(--muted)}
+button{font:inherit;cursor:pointer;border:none;border-radius:99px;padding:10px 22px;font-weight:800;transition:.15s;background:#e7e5e4;color:var(--ink)}
+button:hover{filter:brightness(1.05)}button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.btn-main{background:var(--teal);color:#fff}.btn-main:hover{background:#115e59}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0}
+nav button{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}nav button.active{background:var(--teal);color:#fff}
+section.card{background:var(--card);border-radius:20px;box-shadow:0 8px 28px rgba(0,0,0,.08);padding:clamp(16px,4vw,32px)}
+h2{text-align:center;color:var(--teal);margin-top:0}.hint{text-align:center;color:var(--muted)}
+.settings{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:end;background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px;padding:14px;margin-bottom:16px}
+.settings label{font-size:.9em;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.settings input,.settings select{padding:8px;border:1px solid #a8a29e;border-radius:8px;font:inherit;width:110px}
+.progress{display:flex;align-items:center;gap:12px;margin:14px 0;font-weight:800}
+.bar{flex:1;height:14px;background:#e7e5e4;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),#22c55e);width:0;transition:width .4s}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:680px){.grid2{grid-template-columns:1fr}}
+.pay-card{border-radius:16px;padding:18px}.pay-a{background:#fff7ed;border:1px solid #fed7aa}.pay-b{background:#f0f9ff;border:1px solid #bae6fd}
+.money{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:56px}
+.coin,.bill{display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#44403c;box-shadow:0 2px 5px rgba(0,0,0,.15);border:2px solid}
+.coin{width:52px;height:52px;border-radius:50%}.bill{width:118px;height:58px;border-radius:9px}
+.d1000{background:#e9d5ff;border-color:#a855f7}.d500{background:#fef9c3;border-color:#ca8a04}.d100{background:#fecaca;border-color:#ef4444}
+.d50{background:#bbf7d0;border-color:#22c55e}.d10{background:#e2e8f0;border-color:#94a3b8}.d5{background:#fed7aa;border-color:#f97316}.d1{background:#fde68a;border-color:#d97706}
+button.coin,button.bill{padding:0}button.coin:hover,button.bill:hover{transform:scale(1.08)}
+.total{font-size:1.5em;font-weight:900;text-align:center;min-height:1.4em}
+.choices{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.wallet,.tray{border-radius:16px;padding:16px;margin:14px 0}.wallet{background:#f5f5f4}.tray{background:#eef2ff;border:2px dashed #a5b4fc;min-height:110px}
+.wallet h3,.tray h3{text-align:center;margin:.2em 0 .6em}
+.big-amount{color:#e11d48;font-size:1.35em}
+.feedback{text-align:center;font-size:1.2em;font-weight:800;min-height:1.5em;margin:12px 0}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1c1917;color:#fff;padding:12px 22px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../../">← 回到中央頁</a>
+<h1>💰 付錢小高手</h1>
+<p class="sub">一起挑戰，看看你對錢幣有多了解！設定會自動保存。</p>
+
+<div class="settings" aria-label="題目設定">
+  <label>難度
+    <select id="difficulty">
+      <option value="easy">簡單（50 元內）</option>
+      <option value="normal" selected>普通（200 元內）</option>
+      <option value="hard">挑戰（1000 元內）</option>
+      <option value="custom">自訂範圍</option>
+    </select></label>
+  <label>最小金額<input type="number" id="min-amt" min="1" max="9999" value="21"></label>
+  <label>最大金額<input type="number" id="max-amt" min="2" max="1000" value="200"></label>
+  <label>每輪題數<input type="number" id="q-count" min="1" max="30" value="5"></label>
+  <button class="btn-main" id="apply-settings">套用並重新開始</button>
+</div>
+
+<div class="progress" aria-live="polite">
+  <span id="progress-text">第 1 / 5 題</span>
+  <div class="bar" role="progressbar" aria-label="答題進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i></i></div>
+  <span id="score-text">⭐ 0 分</span>
+</div>
+
+<nav aria-label="關卡選擇">
+  <button data-tab="compare" class="active">第一關：比比看</button>
+  <button data-tab="pay">第二關：剛好怎麼付？</button>
+  <button data-tab="change">第三關：找零錢</button>
+</nav>
+
+<main>
+<section class="card" id="tab-compare">
+  <h2>他們付的錢一樣多嗎？</h2>
+  <p class="hint">小安和阿哲買了同一個東西，用不同的方法付錢。先想一想，再選答案！</p>
+  <div class="grid2">
+    <div class="pay-card pay-a"><h3>小安的付法</h3><div class="money" id="money-a"></div><p id="desc-a"></p><p class="total" id="total-a"></p></div>
+    <div class="pay-card pay-b"><h3>阿哲的付法</h3><div class="money" id="money-b"></div><p id="desc-b"></p><p class="total" id="total-b"></p></div>
+  </div>
+  <div class="choices" id="compare-choices">
+    <button data-ans="a">小安付得比較多</button>
+    <button data-ans="eq">一樣多</button>
+    <button data-ans="b">阿哲付得比較多</button>
+  </div>
+  <p class="feedback" id="feedback-compare" aria-live="polite"></p>
+  <div class="choices"><button class="btn-main next-btn" hidden>下一題 →</button></div>
+</section>
+
+<section class="card" id="tab-pay" hidden>
+  <h2 id="pay-title">剛好怎麼付？</h2>
+  <p class="hint" id="pay-desc"></p>
+  <div class="wallet"><h3>你的錢包（點一下拿出來）</h3><div class="money" id="wallet" style="justify-content:center"></div></div>
+  <div class="tray"><h3>你付的錢（點一下放回去）</h3><div class="money" id="tray" style="justify-content:center"></div>
+    <p class="total">總計：<span id="tray-total">0</span> 元</p></div>
+  <p class="feedback" id="feedback-pay" aria-live="polite"></p>
+  <div class="choices">
+    <button class="btn-main" id="check-pay">檢查答案</button>
+    <button id="reset-pay">重來一次</button>
+    <button class="btn-main next-btn" hidden>下一題 →</button>
+  </div>
+</section>
+
+<section class="card" id="tab-change" hidden>
+  <h2>老闆要找多少錢？</h2>
+  <p class="hint" id="change-desc"></p>
+  <div class="wallet"><h3>找零錢包（點一下拿出來）</h3><div class="money" id="wallet2" style="justify-content:center"></div></div>
+  <div class="tray"><h3>你找的零錢（點一下放回去）</h3><div class="money" id="tray2" style="justify-content:center"></div>
+    <p class="total">總計：<span id="tray2-total">0</span> 元</p></div>
+  <p class="feedback" id="feedback-change" aria-live="polite"></p>
+  <div class="choices">
+    <button class="btn-main" id="check-change">檢查答案</button>
+    <button id="reset-change">重來一次</button>
+    <button class="btn-main next-btn" hidden>下一題 →</button>
+  </div>
+</section>
+
+<section class="card" id="tab-done" hidden>
+  <h2>🎉 本輪完成！</h2>
+  <p class="total" id="final-text"></p>
+  <p class="hint" id="best-text"></p>
+  <div class="choices"><button class="btn-main" id="again-btn">再玩一輪</button></div>
+</section>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const LS="money-payment:settings:v1", LS_BEST="money-payment:best:v1";
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k,f){try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}}
+let toastTimer;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2400)}
+const DENOMS=[1000,500,100,50,10,5,1];
+const PRESETS={easy:[11,50],normal:[21,200],hard:[101,1000]};
+const ITEMS=["一盒彩色鉛筆","一本故事書","一個便當","一顆籃球","一盒積木","一個水壺","一包貼紙","一頂帽子"];
+let settings=Object.assign({difficulty:"normal",min:21,max:200,count:5},load(LS,{}));
+let tab="compare", qIndex=0, score=0, answered=false, target=0, paid=[], changeTarget=0, compA=0, compB=0;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+function readSettings(){
+  settings.difficulty=$("difficulty").value;
+  if(PRESETS[settings.difficulty]){[settings.min,settings.max]=PRESETS[settings.difficulty]}
+  else{settings.min=clamp(Math.round(+$("min-amt").value)||1,1,9999);
+       settings.max=clamp(Math.round(+$("max-amt").value)||100,2,1000);
+       if(settings.max<=settings.min){settings.max=settings.min+1;toast("最大金額已自動調整為比最小金額大 1")}}
+  settings.count=clamp(Math.round(+$("q-count").value)||5,1,30);
+  $("min-amt").value=settings.min;$("max-amt").value=settings.max;$("q-count").value=settings.count;
+  const custom=settings.difficulty==="custom";
+  $("min-amt").disabled=$("max-amt").disabled=!custom;
+  store(LS,settings);
+}
+function applySettingsToUI(){
+  $("difficulty").value=["easy","normal","hard","custom"].includes(settings.difficulty)?settings.difficulty:"normal";
+  $("min-amt").value=settings.min;$("max-amt").value=settings.max;$("q-count").value=settings.count;
+  $("min-amt").disabled=$("max-amt").disabled=settings.difficulty!=="custom";
+}
+/* 把金額拆成隨機面額組合（總和不變）；style: greedy=大面額優先, small=小面額為主 */
+function decompose(amount,style){
+  const usable=DENOMS.filter(d=>d<=Math.max(amount,1));
+  const parts=[];let rest=amount;
+  for(const d of usable){while(rest>=d){parts.push(d);rest-=d}}
+  if(style==="small"){
+    for(let k=0;k<3&&parts.length<18;k++){
+      const i=parts.findIndex(d=>d>1);if(i<0)break;
+      const d=parts.splice(i,1)[0];
+      const next=DENOMS[DENOMS.indexOf(d)+1];
+      for(let n=0;n<d/next;n++)parts.push(next);
+    }
+  }
+  return parts.sort((a,b)=>b-a);
+}
+function moneyHTML(parts){
+  if(parts.length>24)return `<span style="font-weight:800">${summarize(parts)}</span>`;
+  return parts.map(d=>`<span class="${d>=100?"bill":"coin"} d${d}" aria-label="${d}元">${d}</span>`).join("");
+}
+function summarize(parts){
+  const c={};parts.forEach(d=>c[d]=(c[d]||0)+1);
+  return DENOMS.filter(d=>c[d]).map(d=>`${c[d]} ${d>=100?"張":"個"} ${d} 元`).join("、");
+}
+function updateProgress(){
+  $("progress-text").textContent=`第 ${Math.min(qIndex+1,settings.count)} / ${settings.count} 題`;
+  $("score-text").textContent=`⭐ ${score} 分`;
+  const pct=Math.round(qIndex/settings.count*100);
+  $("bar").firstElementChild.style.width=pct+"%";$("bar").setAttribute("aria-valuenow",pct);
+}
+function showTab(name){
+  tab=name;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  ["compare","pay","change","done"].forEach(t=>$("tab-"+t).hidden=t!==name);
+}
+function startRound(){qIndex=0;score=0;updateProgress();newQuestion()}
+function newQuestion(){
+  answered=false;paid=[];
+  document.querySelectorAll(".next-btn").forEach(b=>b.hidden=true);
+  if(tab==="compare")newCompare();else if(tab==="pay")newPay();else if(tab==="change")newChange();
+  updateProgress();
+}
+function finishQuestion(correct,fbEl,msg){
+  if(answered)return;answered=true;
+  if(correct)score+=10;
+  fbEl.textContent=msg;updateProgress();
+  document.querySelectorAll(`#tab-${tab} .next-btn`).forEach(b=>b.hidden=false);
+}
+function nextQuestion(){
+  qIndex++;
+  if(qIndex>=settings.count){showDone();return}
+  newQuestion();
+}
+function showDone(){
+  showTab("done");updateProgress();
+  $("bar").firstElementChild.style.width="100%";
+  const max=settings.count*10;
+  $("final-text").textContent=`你得到 ${score} / ${max} 分！${score===max?"全部答對，太厲害了！🏆":score>=max*0.6?"做得很好！👏":"再練習一次會更棒！💪"}`;
+  const best=Math.max(load(LS_BEST,0)||0,score);store(LS_BEST,best);
+  $("best-text").textContent=`此裝置最佳紀錄：${best} 分`;
+}
+/* 第一關 */
+function newCompare(){
+  compA=rnd(settings.min,settings.max);
+  const mode=Math.random();
+  compB=mode<0.45?compA:clamp(compA+rnd(-30,30)||compA+10,1,10000);
+  if(compB===compA&&mode>=0.45)compB=compA+10;
+  const a=decompose(compA,"greedy"),b=decompose(compB,"small");
+  $("money-a").innerHTML=moneyHTML(a);$("money-b").innerHTML=moneyHTML(b);
+  $("desc-a").textContent=`小安說：「我付了 ${summarize(a)}。」`;
+  $("desc-b").textContent=`阿哲說：「我付了 ${summarize(b)}。」`;
+  $("total-a").textContent=$("total-b").textContent="";
+  $("feedback-compare").textContent="";
+  document.querySelectorAll("#compare-choices button").forEach(btn=>btn.disabled=false);
+}
+$("compare-choices").addEventListener("click",e=>{
+  const btn=e.target.closest("button");if(!btn||answered)return;
+  const truth=compA===compB?"eq":(compA>compB?"a":"b");
+  $("total-a").textContent=`共 ${compA} 元`;$("total-b").textContent=`共 ${compB} 元`;
+  document.querySelectorAll("#compare-choices button").forEach(b=>b.disabled=true);
+  const explain=compA===compB?`他們付的都是 ${compA} 元，一樣多！不同組合可以湊出相同的錢喔。`
+    :`${compA>compB?"小安":"阿哲"}付得比較多（${compA} 元 vs ${compB} 元）。`;
+  finishQuestion(btn.dataset.ans===truth,$("feedback-compare"),
+    (btn.dataset.ans===truth?"🎉 答對了！":"🤔 差一點！")+explain);
+});
+/* 錢包共用（第二、三關） */
+function renderWallet(elId,onPick){
+  const maxD=settings.max>=500?1000:settings.max>=100?500:100;
+  $(elId).innerHTML=DENOMS.filter(d=>d<=maxD).map(d=>
+    `<button class="${d>=100?"bill":"coin"} d${d}" data-v="${d}" aria-label="拿 ${d} 元">${d}</button>`).join("");
+  $(elId).querySelectorAll("button").forEach(b=>b.onclick=()=>onPick(+b.dataset.v));
+}
+function renderTray(elId,totalId){
+  $(elId).innerHTML=paid.length?paid.map((d,i)=>
+    `<button class="${d>=100?"bill":"coin"} d${d}" data-i="${i}" aria-label="放回 ${d} 元">${d}</button>`).join("")
+    :`<span style="color:#78716c">還沒有放錢進來</span>`;
+  $(totalId).textContent=paid.reduce((s,d)=>s+d,0);
+  $(elId).querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    if(answered)return;paid.splice(+b.dataset.i,1);renderTray(elId,totalId)});
+}
+function pick(elId,totalId){return d=>{
+  if(answered)return;
+  if(paid.length>=60){toast("放太多錢了，先放回一些吧");return}
+  paid.push(d);renderTray(elId,totalId);
+}}
+/* 第二關 */
+function newPay(){
+  target=rnd(settings.min,settings.max);
+  const item=ITEMS[rnd(0,ITEMS.length-1)];
+  $("pay-desc").innerHTML=`想買${item}，要 <span class="big-amount">${target} 元</span>。請從錢包拿出剛好的錢！`;
+  $("feedback-pay").textContent="";
+  renderWallet("wallet",pick("tray","tray-total"));renderTray("tray","tray-total");
+}
+$("check-pay").onclick=()=>{
+  if(answered)return;
+  const sum=paid.reduce((s,d)=>s+d,0);
+  if(sum===target)finishQuestion(true,$("feedback-pay"),`🎉 太棒了！剛好 ${target} 元！`);
+  else $("feedback-pay").textContent=sum===0?"先從錢包拿一些錢出來吧！"
+    :sum<target?`🤔 現在是 ${sum} 元，還差 ${target-sum} 元，再試一次！`
+    :`🤔 現在是 ${sum} 元，比 ${target} 元多了 ${sum-target} 元，放回一些吧！`;
+};
+$("reset-pay").onclick=()=>{if(!answered){paid=[];renderTray("tray","tray-total");$("feedback-pay").textContent=""}};
+/* 第三關 */
+function newChange(){
+  const price=rnd(settings.min,settings.max);
+  const bills=[50,100,500,1000].filter(b=>b>price);
+  const bill=bills.length?bills[0]:1000;
+  changeTarget=bill-price;
+  $("change-desc").innerHTML=`買東西花了 <span class="big-amount">${price} 元</span>，付給老闆 <span class="big-amount">${bill} 元</span>，老闆要找你多少錢？請拿出剛好的零錢！`;
+  $("feedback-change").textContent="";
+  renderWallet("wallet2",pick("tray2","tray2-total"));renderTray("tray2","tray2-total");
+}
+$("check-change").onclick=()=>{
+  if(answered)return;
+  const sum=paid.reduce((s,d)=>s+d,0);
+  if(sum===changeTarget)finishQuestion(true,$("feedback-change"),`🎉 答對了！應該找 ${changeTarget} 元！`);
+  else $("feedback-change").textContent=sum===0?"先想想：付的錢減掉價格，就是要找的錢喔！"
+    :sum<changeTarget?`🤔 現在找了 ${sum} 元，還少 ${changeTarget-sum} 元。`
+    :`🤔 現在找了 ${sum} 元，多找了 ${sum-changeTarget} 元，放回一些吧！`;
+};
+$("reset-change").onclick=()=>{if(!answered){paid=[];renderTray("tray2","tray2-total");$("feedback-change").textContent=""}};
+/* 導覽與設定 */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);startRound()});
+document.querySelectorAll(".next-btn").forEach(b=>b.onclick=nextQuestion);
+$("difficulty").onchange=readSettings;
+$("apply-settings").onclick=()=>{readSettings();if(tab==="done")showTab("compare");startRound();toast(`已套用：${settings.min}–${settings.max} 元，共 ${settings.count} 題`)};
+$("again-btn").onclick=()=>{showTab("compare");startRound()};
+applySettingsToUI();readSettings();showTab("compare");startRound();
+</script>
+</body>
+</html>

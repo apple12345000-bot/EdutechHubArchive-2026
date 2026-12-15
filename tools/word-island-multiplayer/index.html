@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>環遊生字小島 - 多人自訂版</title>
+<script src="https://cdn.jsdelivr.net/npm/cnchar/cnchar.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cnchar-trad/cnchar.trad.min.js"></script>
+<style>
+:root{--bg:#f0f9ff;--ink:#1e293b;--muted:#64748b;--accent:#16a34a;--line:#e2e8f0}
+*{box-sizing:border-box}body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(160deg,#f0f9ff,#e0f2fe);color:var(--ink);margin:0;padding:20px 16px 110px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.back{align-self:flex-start;color:#0369a1;font-weight:700;text-decoration:none}a.back:hover{text-decoration:underline}
+h1{margin:.2em 0;text-align:center}.sub{color:var(--muted);text-align:center;margin-top:0}
+button{font:inherit;cursor:pointer}.btn{background:var(--accent);color:#fff;border:none;padding:11px 24px;font-size:1.05em;font-weight:800;border-radius:99px;transition:.15s;margin:5px;box-shadow:0 3px 10px rgba(22,163,74,.35)}
+.btn:hover{transform:scale(1.04)}.btn:active{transform:scale(.97)}.btn:disabled{background:#cbd5e1;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-secondary{background:#64748b;box-shadow:none}.btn-ghost{background:#fff;color:#0369a1;border:1px solid #bae6fd;box-shadow:none}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+#setup-screen{background:#fff;padding:22px;border-radius:18px;box-shadow:0 8px 28px rgba(3,105,161,.12);max-width:640px;width:100%}
+.setup-section{background:#f8fafc;padding:16px;border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.setup-section p{margin-top:0}
+textarea{width:100%;height:84px;padding:10px;border:2px solid #cbd5e1;border-radius:10px;font:inherit;font-size:1.1em}
+select,input[type=text],input[type=number]{padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+.player-setup-area{max-height:250px;overflow-y:auto;margin-top:10px}
+.player-input-group{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.player-input-group label{width:110px;font-weight:800;font-size:.92em}
+.player-input-group input[type=text]{flex:1;min-width:110px}
+.player-input-group input[type=number]{width:68px;text-align:center}
+.sub-option{margin-left:26px;font-size:.88em;color:var(--muted);display:flex;align-items:center;gap:6px;width:100%}
+#game-screen{display:none;width:100%;max-width:1040px;flex-direction:column;align-items:center}
+.stats-panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;width:100%;margin-bottom:14px}
+.player-card{background:#fff;padding:9px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.08);border-left:6px solid gray;font-size:.9em;opacity:.65;transition:.2s}
+.player-card.active{transform:scale(1.05);outline:2px solid #1e293b;opacity:1;z-index:2}
+.player-card.out-of-game{background:#f1f5f9;color:#94a3b8}
+.stat-row{font-size:12px;margin:2px 0;color:var(--muted)}.score-big{font-size:17px;font-weight:900}
+.board-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px;width:100%;padding:12px;background:#bae6fd;border-radius:16px}
+.cell{background:#fff;aspect-ratio:1;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,4vw,28px);font-weight:900;border:2px solid #fff;overflow:hidden}
+.cell.special{background:#fffbeb;border-color:#fde68a}.cell.start{background:#fde047}
+.cell-strokes{font-size:11px;color:#94a3b8;position:absolute;top:2px;right:5px;z-index:2}
+.cell-content{z-index:2;text-shadow:0 1px 0 #fff}.cell-icon{font-size:30px}
+.layer-container{position:absolute;inset:0;display:flex;flex-direction:column-reverse;z-index:1;opacity:.65}
+.layer{height:33.4%;border-top:1px solid rgba(255,255,255,.5)}
+.tokens-container{position:absolute;top:3px;left:3px;right:16px;display:flex;gap:2px;flex-wrap:wrap;z-index:3}
+.token{width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.controls{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);padding:10px 18px;border-radius:99px;box-shadow:0 8px 26px rgba(0,0,0,.2);display:flex;gap:12px;align-items:center;z-index:100;border:1px solid var(--line);max-width:96vw;flex-wrap:wrap;justify-content:center}
+#dice-display{font-size:30px;font-weight:900;width:42px;text-align:center}
+#message-log{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.9);color:#fff;padding:12px 22px;border-radius:99px;z-index:200;display:none;text-align:center;font-weight:700;max-width:94vw}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:300;justify-content:center;align-items:center;padding:14px}
+.modal{background:#fff;padding:26px;border-radius:18px;text-align:center;max-width:430px;width:100%;max-height:92vh;overflow-y:auto}
+.modal-char{font-size:58px;display:block;margin:10px 0;font-weight:900}
+#stroke-check-list{text-align:left;max-height:300px;overflow-y:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px}
+.stroke-item{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #f1f5f9;padding-bottom:6px}
+.stroke-item input{width:58px;text-align:center}
+@media(max-width:560px){.board-container{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}.player-input-group label{width:86px}}
+</style>
+</head>
+<body>
+<a class="back" href="../../">← 回到中央頁</a>
+<h1>🏝️ 環遊生字小島</h1>
+<p class="sub">多人自訂版（2–25 人同機輪流）・設定會自動保存</p>
+
+<div id="setup-screen">
+  <div class="setup-section">
+    <p><b>1. 選擇人數 (2–25)：</b>
+      <select id="player-count" aria-label="玩家人數"></select>
+      <label style="margin-left:12px">每人籌碼 <input type="number" id="initial-chips" value="5" min="1" max="10" style="width:60px"> 枚</label>
+    </p>
+    <div id="player-names-container" class="player-setup-area"></div>
+  </div>
+  <div class="setup-section">
+    <p><b>2. 輸入本課生字</b>（最多 60 字，自動略過非中文與重複字）：</p>
+    <textarea id="word-input" placeholder="例如：員社教導演…" aria-label="本課生字"></textarea>
+    <label><input type="checkbox" id="advanced-mode"> 啟用進階計分（樓層加權：1樓×3、2樓×2、3樓×1）</label>
+  </div>
+  <div class="setup-section">
+    <p><b>3. 特殊事件設定：</b></p>
+    <div class="player-input-group">
+      <label><input type="checkbox" id="enable-angel" checked> 👼 天使</label>
+      <input type="number" id="angel-count" value="1" min="0" max="10" aria-label="天使格數量"><span>個</span>
+      <span class="sub-option"><input type="checkbox" id="angel-consume-chip"><label for="angel-consume-chip" style="width:auto;font-weight:400">踩到亦須扣除 1 枚籌碼</label></span>
+    </div>
+    <div class="player-input-group">
+      <label><input type="checkbox" id="enable-skull" checked> 💀 中毒</label>
+      <input type="number" id="skull-count" value="1" min="0" max="10" aria-label="中毒格數量"><span>個</span>
+      <span class="sub-option"><input type="checkbox" id="skull-consume-chip"><label for="skull-consume-chip" style="width:auto;font-weight:400">踩到亦須扣除 1 枚籌碼</label></span>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <button class="btn" id="prepare-btn">下一步：確認筆畫</button>
+    <button class="btn btn-ghost" id="clear-saved-btn">清除已保存設定</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="stroke-check-modal" role="dialog" aria-modal="true" aria-label="確認筆畫">
+  <div class="modal">
+    <h2>✏️ 請確認筆畫</h2>
+    <p style="font-size:.88em;color:var(--muted)" id="stroke-note">系統可能判斷錯誤，請手動修改數值（分數 = 筆畫數）。</p>
+    <div id="stroke-check-list"></div>
+    <button class="btn" id="start-btn">確認無誤，開始！</button>
+    <button class="btn btn-secondary" id="stroke-back-btn">返回修改</button>
+  </div>
+</div>
+
+<div id="game-screen">
+  <div class="stats-panel" id="stats-panel"></div>
+  <div class="board-container" id="board" aria-label="生字棋盤"></div>
+  <div class="controls">
+    <div id="turn-indicator" style="font-weight:900" aria-live="polite">準備中…</div>
+    <button class="btn" id="roll-btn">🎲 擲骰</button>
+    <span id="dice-display" aria-label="骰子點數">?</span>
+    <button class="btn btn-ghost" id="back-setup-btn">回設定</button>
+  </div>
+</div>
+
+<div id="message-log" role="status" aria-live="polite"></div>
+
+<div class="modal-overlay" id="action-modal" role="dialog" aria-modal="true" aria-label="造詞挑戰">
+  <div class="modal">
+    <h2>造詞挑戰</h2>
+    <span class="modal-char" id="modal-char">字</span>
+    <p id="modal-desc">請大聲說出一個造詞！</p>
+    <button class="btn" id="build-yes">🙆 蓋房子</button>
+    <button class="btn btn-secondary" id="build-no">🙅 放棄</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="end-modal" role="dialog" aria-modal="true" aria-label="遊戲結束">
+  <div class="modal">
+    <h2>🏆 遊戲結束！</h2>
+    <div id="winner-display" style="text-align:left;margin:16px;max-height:320px;overflow-y:auto"></div>
+    <button class="btn" id="again-btn">再來一局（回設定）</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));
+const LS="word-island-multiplayer:setup:v1";
+function store(v){try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}}
+const COLORS=["#e11d48","#16a34a","#0284c7","#d97706","#9333ea","#ea580c","#0891b2","#db2777","#65a30d","#475569",
+ "#f43f5e","#0d9488","#7c3aed","#dc2626","#059669","#b45309","#2563eb","#c026d3","#4d7c0f","#0f766e",
+ "#be123c","#1d4ed8","#a21caf","#15803d","#92400e"];
+const MAX_LAYERS=3, MAX_WORDS=60;
+let players=[],boardData=[],tempWordData=[],currentPlayerIdx=0,isAdvancedMode=false,gameActive=false,busy=false;
+let rules={angelConsume:false,skullConsume:false};
+let msgTimer;
+function showMsg(text,duration=2000){const el=$("message-log");el.textContent=text;el.style.display="block";clearTimeout(msgTimer);msgTimer=setTimeout(()=>el.style.display="none",duration)}
+function strokesOf(ch){
+  try{if(window.cnchar&&typeof cnchar.stroke==="function"){const s=cnchar.stroke(ch);if(Number.isFinite(s)&&s>0)return s}}catch(e){}
+  return 10;
+}
+/* ---------- 設定保存 / 還原 ---------- */
+function collectSetup(){
+  const count=clamp($("player-count").value,2,25);
+  const names=[];for(let i=0;i<count;i++){const el=$("p-name-"+i);names.push(el?el.value:"")}
+  return{count,names,words:$("word-input").value,chips:clamp($("initial-chips").value,1,10),
+    advanced:$("advanced-mode").checked,
+    angel:$("enable-angel").checked,angelCount:clamp($("angel-count").value,0,10),angelConsume:$("angel-consume-chip").checked,
+    skull:$("enable-skull").checked,skullCount:clamp($("skull-count").value,0,10),skullConsume:$("skull-consume-chip").checked};
+}
+function saveSetup(){store(collectSetup())}
+function generatePlayerInputs(savedNames){
+  const count=clamp($("player-count").value,2,25);
+  const prev=savedNames||Array.from({length:25},(_,i)=>{const el=$("p-name-"+i);return el?el.value:""});
+  $("player-names-container").innerHTML=Array.from({length:count},(_,i)=>
+    `<div class="player-input-group"><label for="p-name-${i}" style="color:${COLORS[i]}">● 玩家 ${i+1}:</label>
+     <input type="text" id="p-name-${i}" value="${esc(prev[i]||"玩家 "+(i+1))}" maxlength="8" aria-label="玩家 ${i+1} 名稱"></div>`).join("");
+  $("player-names-container").querySelectorAll("input").forEach(el=>el.addEventListener("change",saveSetup));
+}
+(function init(){
+  const sel=$("player-count");
+  for(let i=2;i<=25;i++){const o=document.createElement("option");o.value=i;o.textContent=i+" 人";sel.appendChild(o)}
+  const s=load();
+  sel.value=clamp(s.count||4,2,25);
+  if(typeof s.words==="string")$("word-input").value=s.words;
+  $("initial-chips").value=clamp(s.chips||5,1,10);
+  $("advanced-mode").checked=!!s.advanced;
+  $("enable-angel").checked=s.angel!==false;$("angel-count").value=clamp(s.angelCount??1,0,10);$("angel-consume-chip").checked=!!s.angelConsume;
+  $("enable-skull").checked=s.skull!==false;$("skull-count").value=clamp(s.skullCount??1,0,10);$("skull-consume-chip").checked=!!s.skullConsume;
+  generatePlayerInputs(Array.isArray(s.names)?s.names:null);
+  sel.addEventListener("change",()=>{generatePlayerInputs();saveSetup()});
+  ["word-input","initial-chips","advanced-mode","enable-angel","angel-count","angel-consume-chip","enable-skull","skull-count","skull-consume-chip"]
+    .forEach(id=>$(id).addEventListener("change",saveSetup));
+})();
+/* ---------- 開局 ---------- */
+function prepareGame(){
+  if(busy)return;
+  const raw=$("word-input").value;
+  const chars=[...new Set((raw.match(/[\u4e00-\u9fff]/g)||[]))];
+  if(!chars.length){showMsg("⚠️ 請先輸入至少一個中文字生字！",2600);$("word-input").focus();return}
+  if(chars.length>MAX_WORDS){showMsg(`⚠️ 生字最多 ${MAX_WORDS} 個，已取前 ${MAX_WORDS} 個`,2600);chars.length=MAX_WORDS}
+  saveSetup();
+  tempWordData=chars.map(ch=>({char:ch,strokes:strokesOf(ch)}));
+  if(!window.cnchar)$("stroke-note").textContent="筆畫資料載入失敗（可能離線），已先以 10 畫計算，請逐字確認修改。";
+  $("stroke-check-list").innerHTML=tempWordData.map((it,i)=>
+    `<div class="stroke-item"><span style="font-size:22px;font-weight:900">${esc(it.char)}</span>
+     <label>筆畫 <input type="number" id="stroke-edit-${i}" value="${it.strokes}" min="1" max="50" aria-label="${esc(it.char)} 的筆畫"></label></div>`).join("");
+  $("stroke-check-modal").style.display="flex";
+  $("start-btn").focus();
+}
+function startGame(){
+  if(busy||!tempWordData.length)return;busy=true;
+  tempWordData.forEach((it,i)=>{it.strokes=clamp($("stroke-edit-"+i).value,1,50)});
+  const setup=collectSetup();saveSetup();
+  isAdvancedMode=setup.advanced;
+  rules={angelConsume:setup.angelConsume,skullConsume:setup.skullConsume};
+  players=Array.from({length:setup.count},(_,i)=>({
+    id:i,name:(setup.names[i]||"").trim().slice(0,8)||"玩家 "+(i+1),color:COLORS[i],
+    pos:0,chips:setup.chips,skipTurn:false,score:0,history:[]}));
+  boardData=[{type:"start",content:"起點",strokes:0,layers:[]},
+    ...tempWordData.map(it=>({type:"normal",content:it.char,strokes:it.strokes,layers:[]}))];
+  const specials=[];
+  if(setup.angel)for(let i=0;i<setup.angelCount;i++)specials.push({type:"angel",content:"👼"});
+  if(setup.skull)for(let i=0;i<setup.skullCount;i++)specials.push({type:"skull",content:"💀"});
+  specials.forEach(sp=>{
+    const idx=1+Math.floor(Math.random()*boardData.length);
+    boardData.splice(Math.min(idx,boardData.length),0,{...sp,strokes:0,layers:[]});
+  });
+  currentPlayerIdx=0;
+  renderBoard();updateStats();
+  $("stroke-check-modal").style.display="none";
+  $("setup-screen").style.display="none";
+  $("game-screen").style.display="flex";
+  gameActive=true;busy=false;
+  updateTurnDisplay();
+  showMsg(`遊戲開始！輪到 ${players[0].name}`);
+}
+function backToSetup(){
+  gameActive=false;busy=false;
+  $("game-screen").style.display="none";$("end-modal").style.display="none";
+  $("action-modal").style.display="none";$("setup-screen").style.display="block";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+/* ---------- 棋盤與計分 ---------- */
+function renderBoard(){
+  $("board").innerHTML=boardData.map((cell,idx)=>
+   `<div class="cell ${cell.type==="start"?"start":cell.type!=="normal"?"special":""}" aria-label="${esc(cell.content)}">
+      <div class="tokens-container" id="tokens-${idx}"></div>
+      ${cell.type==="normal"?`<span class="cell-strokes">${cell.strokes}畫</span>`:""}
+      <div class="cell-content ${cell.type!=="normal"&&cell.type!=="start"?"cell-icon":""}">${esc(cell.content)}</div>
+      <div class="layer-container" id="layers-${idx}"></div></div>`).join("");
+  updateTokens();
+}
+function updateTokens(){
+  document.querySelectorAll(".tokens-container").forEach(el=>el.innerHTML="");
+  players.forEach(p=>{
+    const c=$("tokens-"+p.pos);if(!c)return;
+    const t=document.createElement("div");t.className="token";t.style.background=p.color;t.title=p.name;c.appendChild(t);
+  });
+}
+function calcScore(p){
+  return p.history.reduce((sum,h)=>{
+    const m=isAdvancedMode?(h.layer===1?3:h.layer===2?2:1):1;
+    return sum+h.strokes*m;
+  },0);
+}
+function updateStats(){
+  $("stats-panel").innerHTML=players.map((p,i)=>{
+    p.score=calcScore(p);
+    return `<div class="player-card ${i===currentPlayerIdx&&gameActive?"active":""} ${p.chips<=0?"out-of-game":""}" style="border-left-color:${p.color}">
+      <div style="font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</div>
+      <div class="stat-row">籌碼：<strong>${p.chips}</strong>${p.skipTurn?' <span style="color:#dc2626">(暫停)</span>':""}</div>
+      <div class="stat-row">分數：<span class="score-big" style="color:${p.chips>0?p.color:"#94a3b8"}">${p.score}</span></div></div>`;
+  }).join("");
+}
+function updateTurnDisplay(){
+  const p=players[currentPlayerIdx];
+  const el=$("turn-indicator");el.textContent="輪到："+p.name;el.style.color=p.color;
+  $("roll-btn").disabled=false;updateStats();
+}
+/* ---------- 回合流程 ---------- */
+function rollDice(){
+  if(!gameActive||busy)return;busy=true;
+  $("roll-btn").disabled=true;
+  const player=players[currentPlayerIdx];
+  if(player.skipTurn){
+    player.skipTurn=false;showMsg(`🛑 ${player.name} 中毒暫停一回合`);
+    setTimeout(()=>{busy=false;nextTurn()},1100);return;
+  }
+  const iv=setInterval(()=>{$("dice-display").textContent=1+Math.floor(Math.random()*6)},60);
+  setTimeout(()=>{
+    clearInterval(iv);
+    const roll=1+Math.floor(Math.random()*6);
+    $("dice-display").textContent=roll;
+    player.pos=(player.pos+roll)%boardData.length;
+    updateTokens();
+    setTimeout(()=>handleLanding(player,boardData[player.pos]),450);
+  },600);
+}
+function handleLanding(player,cell){
+  if(cell.type==="normal"){
+    if(cell.layers.length>=MAX_LAYERS){showMsg("🔒 這格已經蓋滿 3 層了");endTurnSoon()}
+    else if(player.chips<=0){showMsg("籌碼不足，無法蓋房");endTurnSoon()}
+    else{
+      $("modal-char").textContent=cell.content;
+      $("modal-desc").textContent=`請 ${player.name} 大聲唸出「${cell.content}」的造詞！（價值 ${cell.strokes} 分，現在是第 ${cell.layers.length+1} 層）`;
+      $("action-modal").style.display="flex";$("build-yes").focus();
+    }
+  }else if(cell.type==="angel"){
+    if(rules.angelConsume&&player.chips>0)player.chips--;
+    showMsg(`👼 天使降臨！請 ${player.name} 讚美一位隊友！${rules.angelConsume?"（消耗 1 枚籌碼）":""}`,2800);
+    updateStats();endTurnSoon(1600);
+  }else if(cell.type==="skull"){
+    if(rules.skullConsume&&player.chips>0)player.chips--;
+    player.skipTurn=true;
+    showMsg(`💀 ${player.name} 中毒！下回合暫停${rules.skullConsume?"（消耗 1 枚籌碼）":""}`,2400);
+    updateStats();endTurnSoon(1400);
+  }else{showMsg("回到起點！");endTurnSoon()}
+}
+function endTurnSoon(ms=900){setTimeout(()=>{busy=false;nextTurn()},ms)}
+function confirmBuild(success){
+  if($("action-modal").style.display!=="flex")return;
+  $("action-modal").style.display="none";
+  const p=players[currentPlayerIdx],cell=boardData[p.pos];
+  if(success&&cell.type==="normal"&&cell.layers.length<MAX_LAYERS&&p.chips>0){
+    p.chips--;cell.layers.push(p.id);
+    p.history.push({strokes:cell.strokes,layer:cell.layers.length});
+    const layer=document.createElement("div");layer.className="layer";layer.style.background=p.color;
+    $("layers-"+p.pos)?.appendChild(layer);
+    showMsg(`🏠 ${p.name} 蓋房成功！剩餘籌碼 ${p.chips}`);
+  }else if(success){showMsg("無法蓋房（籌碼不足或已蓋滿）")}
+  updateStats();endTurnSoon(700);
+}
+function boardFull(){return boardData.every(c=>c.type!=="normal"||c.layers.length>=MAX_LAYERS)}
+function nextTurn(){
+  if(!gameActive)return;
+  if(players.every(p=>p.chips<=0)||boardFull()){endGame();return}
+  let guard=0;
+  do{currentPlayerIdx=(currentPlayerIdx+1)%players.length;guard++}
+  while(players[currentPlayerIdx].chips<=0&&guard<=players.length);
+  if(guard>players.length){endGame();return}
+  updateTurnDisplay();
+}
+function endGame(){
+  gameActive=false;busy=false;updateStats();
+  const sorted=[...players].sort((a,b)=>b.score-a.score||b.chips-a.chips);
+  const medals=["👑","🥈","🥉"];
+  $("winner-display").innerHTML="<ol style='font-size:1.1em;line-height:1.9'>"+sorted.map((p,i)=>
+    `<li>${medals[i]||""} <strong style="color:${p.color}">${esc(p.name)}</strong>：${p.score} 分（蓋了 ${p.history.length} 層）</li>`).join("")+"</ol>";
+  $("end-modal").style.display="flex";$("again-btn").focus();
+}
+$("prepare-btn").onclick=prepareGame;
+$("start-btn").onclick=startGame;
+$("stroke-back-btn").onclick=()=>{$("stroke-check-modal").style.display="none"};
+$("roll-btn").onclick=rollDice;
+$("build-yes").onclick=()=>confirmBuild(true);
+$("build-no").onclick=()=>confirmBuild(false);
+$("back-setup-btn").onclick=backToSetup;
+$("again-btn").onclick=backToSetup;
+$("clear-saved-btn").onclick=()=>{
+  try{localStorage.removeItem(LS)}catch(e){}
+  $("word-input").value="";$("player-count").value=4;generatePlayerInputs([]);
+  showMsg("已清除保存的設定");
+};
+document.addEventListener("keydown",e=>{
+  if(e.key===" "&&gameActive&&$("action-modal").style.display!=="flex"&&!$("roll-btn").disabled){
+    e.preventDefault();rollDice();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>遊戲化六維學習系統</title>
+<meta name="description" content="班級遊戲化六維能力儀表板：加分、升級、轉職，名單可在介面編輯並存在本機。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <nav class="topnav" aria-label="導覽">
+    <a class="back-link" href="../../">← 回到中央頁</a>
+    <span class="badge">六維學習</span>
+  </nav>
+  <h1>⚔️ 班級冒險者儀表板</h1>
+  <p>智力・體力・專注・品德・合作・創意——加分升級、達標轉職。名單與分數都可在下方直接編輯，只存在這台裝置。</p>
+  <div class="summary" id="summary" aria-live="polite"></div>
+</header>
+
+<section class="toolbar" aria-label="學生資料工具列">
+  <label class="search">🔍 <input id="search" type="search" placeholder="搜尋學生姓名…" aria-label="搜尋學生姓名"></label>
+  <label>排序
+    <select id="sortBy" aria-label="排序方式">
+      <option value="total">總分高→低</option>
+      <option value="name">姓名</option>
+      <option value="added">加入順序</option>
+    </select>
+  </label>
+  <button id="addBtn" class="btn primary" type="button">＋ 新增學生</button>
+  <button id="exportJsonBtn" class="btn" type="button">匯出 JSON</button>
+  <button id="exportCsvBtn" class="btn" type="button">匯出 CSV</button>
+  <label class="btn file-btn">匯入 JSON/CSV
+    <input id="importFile" type="file" accept=".json,.csv,.txt,application/json,text/csv" hidden>
+  </label>
+  <button id="pasteBtn" class="btn" type="button">貼上匯入</button>
+  <button id="sampleBtn" class="btn warn" type="button">恢復範例</button>
+</section>
+
+<main id="student-dashboard" class="dashboard-grid"></main>
+<p id="empty" class="empty" hidden>目前沒有符合的學生。點「＋ 新增學生」或「恢復範例」開始。</p>
+
+<footer><p>資料只保存在本機瀏覽器（localStorage），不會上傳。換裝置前請先匯出 JSON 備份。</p></footer>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form method="dialog" id="editorForm">
+    <h2 id="editorTitle">編輯學生</h2>
+    <label class="field">姓名
+      <input id="fName" type="text" maxlength="30" required placeholder="例如：學生01">
+    </label>
+    <div class="stat-fields" id="statFields"></div>
+    <p class="hint">分數範圍 0–999；總分達門檻自動升級，特定組合達標自動轉職。</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="deleteBtn">刪除這位學生</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="cancelBtn">取消</button>
+      <button type="submit" class="btn primary" id="saveBtn">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pasteDialog" aria-labelledby="pasteTitle">
+  <form method="dialog" id="pasteForm">
+    <h2 id="pasteTitle">貼上匯入</h2>
+    <p class="hint">每行一位：<code>姓名,體力,智力,專注,品德,合作,創意</code>（只寫姓名也可以，分數預設 10）。也接受 Tab 分隔（可從 Excel 直接貼上）。匯入會取代目前名單。</p>
+    <textarea id="pasteArea" rows="9" placeholder="學生01,15,20,18,10,12,8&#10;學生02,10,12,14,15,18,10" aria-label="貼上學生資料"></textarea>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="pasteCancel">取消</button>
+      <button type="submit" class="btn primary">匯入並取代</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="script.js"></script>
+</body>
+</html>

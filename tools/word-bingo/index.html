@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌟 國語生字賓果遊戲 🌟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --bg-color: #F0F8FF;
+            --card-bg: #FFFFFF;
+            --marked-bg: #FFD700;
+            --marked-color: #D32F2F;
+            --success-color: #2ECC71;
+            --danger-color: #E74C3C;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Microsoft JhengHei';
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 設定畫面 */
+        #setup-screen {
+            background: var(--card-bg);
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label.title {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 1.2em;
+        }
+
+        .radio-group label, .checkbox-group label {
+            display: inline-block;
+            margin-right: 15px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-size: 1.05em;
+        }
+
+        .sub-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            margin-top: 10px;
+        }
+
+        select, input[type="number"], textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 1.1em;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        button.primary-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        button.primary-btn:hover { background-color: #357ABD; }
+        button.primary-btn:active { transform: scale(0.98); }
+
+        /* 遊戲畫面 */
+        #game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .control-panel {
+            background: var(--card-bg);
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 90%;
+            max-width: 1200px;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            color: #555;
+        }
+
+        .toggle-label input { margin-right: 8px; width: 20px; height: 20px;}
+        
+        .action-btn {
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-size: 1em;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .restart-btn { background-color: var(--danger-color); }
+        .restart-btn:hover { background-color: #C0392B; }
+
+        /* 字庫挑選區 */
+        #word-pool-container {
+            display: none;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 1200px;
+            justify-content: center;
+        }
+
+        .pool-word {
+            padding: 8px 18px;
+            background: #e9ecef;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1.3em;
+            font-weight: bold;
+            border: 2px solid transparent;
+            transition: 0.2s;
+            user-select: none;
+        }
+
+        .pool-word:hover { background: #dee2e6; }
+        .pool-word.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: #2c3e50;
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* 賓果卡片容器 */
+        #boards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .player-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            width: calc(100% / 5 - 40px);
+            min-width: 260px;
+            position: relative;
+            transition: transform 0.3s;
+        }
+
+        .player-card.winner {
+            box-shadow: 0 0 20px 5px #FFD700;
+            transform: scale(1.02);
+            border: 3px solid #FFD700;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #EEE;
+            padding-bottom: 5px;
+        }
+
+        .player-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: var(--primary-color);
+            border: none;
+            background: transparent;
+            width: 60%;
+        }
+        
+        .player-name:focus {
+            outline: none;
+            border-bottom: 1px dashed var(--primary-color);
+        }
+
+        .score-badge {
+            background: var(--success-color);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        /* 賓果網格 */
+        .bingo-grid {
+            display: grid;
+            gap: 5px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+        }
+
+        .cell {
+            background-color: #F8F9FA;
+            border: 2px solid #DEE2E6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4em;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            text-align: center;
+            word-break: break-all;
+            padding: 2px;
+            overflow: hidden;
+        }
+
+        .cell:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 8px rgba(74, 144, 226, 0.3);
+        }
+
+        .cell.marked {
+            background-color: var(--marked-bg);
+            color: var(--marked-color);
+            border-color: #F39C12;
+            position: relative;
+        }
+
+        .cell.marked::after {
+            content: '';
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            border: 4px solid var(--marked-color);
+            border-radius: 50%;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        .bingo-stamp {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            font-size: 4em;
+            font-weight: bold;
+            color: var(--danger-color);
+            text-shadow: 2px 2px 0px white, -2px -2px 0px white, 2px -2px 0px white, -2px 2px 0px white;
+            border: 5px solid var(--danger-color);
+            padding: 10px 20px;
+            border-radius: 15px;
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+            background: rgba(255,255,255,0.7);
+        }
+
+        .winner .bingo-stamp {
+            display: block;
+            animation: stampAnim 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes stampAnim {
+            0% { transform: translate(-50%, -50%) scale(2) rotate(-30deg); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(-15deg); opacity: 1; }
+        }
+
+        body.edit-mode .cell {
+            cursor: text;
+            border: 2px dashed #999;
+        }
+        body.edit-mode .cell.marked::after { display: none; }
+
+        /* 挑戰彈窗 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: white; padding: 40px; border-radius: 20px; text-align: center;
+            max-width: 450px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .modal-content h2 { margin-top: 0; color: var(--primary-color); font-size: 2em; }
+        #challenge-word { font-size: 4.5em; color: var(--danger-color); font-weight: bold; margin: 10px 0; }
+        #challenge-task { font-size: 1.5em; margin: 20px 0; color: #333; font-weight: bold; background: #FFF3CD; padding: 10px; border-radius: 10px; }
+        .modal-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 30px; }
+        .modal-buttons button { flex: 1; padding: 15px; font-size: 1.2em; border-radius: 10px; border: none; cursor: pointer; color: white; font-weight: bold; transition: 0.2s;}
+        .btn-success { background: var(--success-color); }
+        .btn-success:hover { background: #27AE60; }
+        .btn-danger { background: var(--danger-color); }
+        .btn-danger:hover { background: #C0392B; }
+
+    
+        /* === 強化層 === */
+        *{box-sizing:border-box}
+        body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#eaf4ff,#f7fbff)}
+        :focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+        .back-nav{max-width:1200px;margin:0 auto 8px}
+        .back-nav a{display:inline-block;color:#1d4ed8;background:#fff;border:1px solid #bfdbfe;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+        .back-nav a:hover{background:#eff6ff}
+        .subtitle{text-align:center;color:#475569;margin:-4px 0 18px;line-height:1.7}
+        button{font-family:inherit}
+        button:disabled{opacity:.5;cursor:not-allowed}
+        .tool-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+        .tool-btn{background:#fff;color:#1d4ed8;border:1.5px solid #93c5fd;padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:700}
+        .tool-btn:hover{background:#eff6ff}
+        #word-count{color:#475569;font-size:.92rem;margin-top:8px}
+        #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;z-index:2000;opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,560px);text-align:center;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+        #toast.show{opacity:1;transform:translateX(-50%)}
+        .player-card{width:auto;flex:1 1 280px;max-width:420px}
+        .pool-word{font-family:inherit}
+        .cell:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+        #progress-info{font-weight:700;color:#334155}
+        @media (max-width:640px){body{padding:14px 10px}h1{font-size:1.9em}#setup-screen{padding:20px 16px}.control-panel{width:100%;padding:14px}.player-card{min-width:min(100%,260px)}}
+        @media print{.back-nav,.control-panel,#word-pool-container,#setup-screen,h1 .no-print{display:none!important}body{background:#fff}.player-card{box-shadow:none;border:1.5px solid #999;break-inside:avoid}}
+        @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+    </style>
+</head>
+<body>
+    <nav class="back-nav" aria-label="導覽"><a href="../../">← 回到中央頁</a></nav>
+
+    <h1>📝 國語生字賓果遊戲 📝</h1>
+    <p class="subtitle">貼上本課生字或詞語，產生多張賓果卡；全班同步圈選、挑戰模式與列印都支援，設定會自動保存在本機。</p>
+
+    <div id="setup-screen">
+        <div class="form-group">
+            <label class="title" for="grid-size">賓果格數 (幾乘幾)：</label>
+            <select id="grid-size">
+                <option value="3">3 x 3 (9格)</option>
+                <option value="4" selected>4 x 4 (16格)</option>
+                <option value="5">5 x 5 (25格)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="title" for="player-count">遊玩人數/組數 (最多10人)：</label>
+            <input type="number" id="player-count" min="1" max="10" value="4">
+        </div>
+        <div class="form-group">
+            <label class="title" for="target-lines">獲勝條件 (連成幾條線)：</label>
+            <input type="number" id="target-lines" min="1" max="10" value="2">
+        </div>
+        
+        <div class="form-group">
+            <label class="title" for="word-list">輸入生字庫：</label>
+            <textarea id="word-list" rows="4" placeholder="請在此貼上文字，如：日月星辰 或 蘋果,香蕉"></textarea>
+            
+            <div class="sub-panel radio-group">
+                <div style="font-weight:bold; margin-bottom:8px;">✂️ 字庫拆分方式：</div>
+                <label><input type="radio" name="split-mode" value="char" checked> 自動逐字拆分 (預設：將整段文字切成單字)</label><br>
+                <label><input type="radio" name="split-mode" value="comma"> 依逗號、空白拆分 (適用於輸入「詞語」)</label>
+            </div>
+        </div>
+
+
+            <div id="word-count" role="status"></div>
+            <div class="tool-row">
+                <button type="button" class="tool-btn" id="btn-default-words">↩️ 填入範例生字</button>
+                <button type="button" class="tool-btn" id="btn-export-words">⬇️ 匯出字庫</button>
+                <button type="button" class="tool-btn" id="btn-import-words">⬆️ 匯入 JSON／純文字</button>
+                <input type="file" id="import-words-file" accept=".json,.txt" hidden>
+                <button type="button" class="tool-btn" id="btn-clear-words">🧹 清空</button>
+            </div>
+
+        <div class="form-group">
+            <label class="title">🎯 遊戲進行方式：</label>
+            <div class="radio-group">
+                <label><input type="radio" name="assign-mode" value="random" checked onchange="toggleChallengeSetup()"> 系統隨機填入 (快速發配)</label><br>
+                <label><input type="radio" name="assign-mode" value="manual" onchange="toggleChallengeSetup()"> 自行點選字庫填入 (適合讓學生輪流上台選字)</label>
+            </div>
+            
+            <div id="challenge-setup-group" class="sub-panel checkbox-group" style="display: none; background: #e8f4fd;">
+                <label style="font-weight:bold; color:var(--primary-color); font-size:1.1em;">
+                    <input type="checkbox" id="enable-challenge" onchange="toggleChallengeOptions()"> ⚔️ 啟用課堂挑戰模式
+                </label>
+                <div id="challenge-options" style="display:none; margin-top: 10px; padding-left: 25px;">
+                    <div style="color: #555; font-size: 0.9em; margin-bottom: 8px;">請勾選要隨機出現的挑戰：</div>
+                    <label><input type="checkbox" value="用這個字/詞造句" class="challenge-type" checked> 造句/成語</label>
+                    <label><input type="checkbox" value="說出這個字的「部首」" class="challenge-type" checked> 說出部首</label>
+                    <label><input type="checkbox" value="說出這個字的「總筆畫數」" class="challenge-type" checked> 說出筆畫</label>
+                    <label><input type="checkbox" value="上台寫出正確的「筆順」" class="challenge-type" checked> 寫出筆順</label>
+                </div>
+            </div>
+        </div>
+
+        <button class="primary-btn" onclick="startGame()">🚀 產生賓果卡，開始遊戲！</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="control-panel">
+            <label class="toggle-label" title="開啟後，點擊格子可以直接打字">
+                <input type="checkbox" id="edit-mode-toggle" onchange="toggleEditMode()"> ✏️ 編輯文字模式
+            </label>
+            <label class="toggle-label" title="開啟後，點擊一個字，所有人卡片上相同的字都會被圈起來">
+                <input type="checkbox" id="sync-toggle" checked> 🔄 全班同步圈選
+            </label>
+            <div style="flex-grow: 1; text-align: center; font-size: 1.2em; font-weight: bold; color: var(--primary-color);">
+                目標：連成 <span id="display-target-lines">2</span> 條線！
+            </div>
+            <span id="progress-info" role="status"></span>
+            <button class="action-btn" style="background:#64748b" onclick="window.print()">🖨️ 列印卡片</button>
+            <button class="action-btn restart-btn" onclick="resetGame()">🔄 重新開始</button>
+        </div>
+
+        <div id="word-pool-container"></div>
+
+        <div id="boards-container"></div>
+    </div>
+
+    <div id="challenge-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="課堂挑戰">
+        <div class="modal-content">
+            <h2>⚔️ 課堂挑戰！</h2>
+            <div id="challenge-word">字</div>
+            <div id="challenge-task">請完成挑戰</div>
+            <div class="modal-buttons">
+                <button class="btn-success" onclick="passChallenge()">✅ 挑戰成功</button>
+                <button class="btn-danger" onclick="failChallenge()">❌ 失敗 / 放棄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            size: 4,
+            players: 4,
+            target: 2,
+            isEditMode: false,
+            assignMode: 'random',
+            activeWord: null,       // 目前字庫選取的字
+            challenges: [],         // 啟用的挑戰清單
+            pendingCell: null       // 正在挑戰對應的格子
+        };
+
+        // 監聽設定畫面顯示邏輯
+        function toggleChallengeSetup() {
+            let assignMode = document.querySelector('input[name="assign-mode"]:checked').value;
+            document.getElementById('challenge-setup-group').style.display = (assignMode === 'manual') ? 'block' : 'none';
+            if (assignMode === 'random') {
+                document.getElementById('enable-challenge').checked = false;
+                toggleChallengeOptions();
+            }
+        }
+
+        function toggleChallengeOptions() {
+            let isEnabled = document.getElementById('enable-challenge').checked;
+            document.getElementById('challenge-options').style.display = isEnabled ? 'block' : 'none';
+        }
+
+        // 洗牌演算法
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            // 讀取基礎設定
+            gameState.size = parseInt(document.getElementById('grid-size').value);
+            gameState.players = parseInt(document.getElementById('player-count').value);
+            gameState.target = parseInt(document.getElementById('target-lines').value);
+            gameState.assignMode = document.querySelector('input[name="assign-mode"]:checked').value;
+            document.getElementById('display-target-lines').innerText = gameState.target;
+            
+            // 處理單字庫拆分方式
+            let rawWords = document.getElementById('word-list').value;
+            let splitMode = document.querySelector('input[name="split-mode"]:checked').value;
+            let wordsPool = [];
+
+            if (splitMode === 'char') {
+                // 自動拆分每一個字 (移除空白和標點後切開)
+                wordsPool = Array.from(rawWords.replace(/[^\u3400-\u9fff\uf900-\ufaff]/g, ''));
+            } else {
+                // 依逗號、空白切開 (保留詞語)
+                wordsPool = rawWords.split(/[\s,，、;；\n]+/).map(w=>w.trim()).filter(w => w !== "");
+            }
+
+            // 處理挑戰模式清單
+            gameState.challenges = [];
+            if (gameState.assignMode === 'manual' && document.getElementById('enable-challenge').checked) {
+                document.querySelectorAll('.challenge-type:checked').forEach(cb => {
+                    gameState.challenges.push(cb.value);
+                });
+            }
+
+            // 切換畫面
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+
+            // 建立字庫挑選區 (若為手動模式)
+            let wordPoolContainer = document.getElementById('word-pool-container');
+            if (gameState.assignMode === 'manual') {
+                wordPoolContainer.style.display = 'flex';
+                wordPoolContainer.innerHTML = '<div style="width:100%; text-align:center; margin-bottom:10px; color:#555; font-weight:bold;">👉 請先點選下方的字，再點擊空白格子填入</div>';
+                
+                // 移除重複的字以便顯示在字庫區
+                let uniqueWords = [...new Set(wordsPool)];
+                uniqueWords.forEach(word => {
+                    let wordBtn = document.createElement('button'); wordBtn.type='button'; wordBtn.setAttribute('aria-pressed','false');
+                    wordBtn.className = 'pool-word';
+                    wordBtn.innerText = word;
+                    wordBtn.onclick = () => selectWordFromPool(word, wordBtn);
+                    wordPoolContainer.appendChild(wordBtn);
+                });
+            } else {
+                wordPoolContainer.style.display = 'none';
+                wordPoolContainer.innerHTML = '';
+            }
+
+            let container = document.getElementById('boards-container');
+            container.innerHTML = ''; 
+
+            let totalCells = gameState.size * gameState.size;
+
+            // 生成玩家卡片
+            for (let p = 1; p <= gameState.players; p++) {
+                let playerWords = [...wordsPool];
+                playerWords = shuffleArray(playerWords);
+                
+                let card = document.createElement('div');
+                card.className = 'player-card';
+
+                let header = document.createElement('div');
+                header.className = 'player-header';
+                header.innerHTML = `
+                    <input type="text" class="player-name" value="玩家 ${p}">
+                    <span class="score-badge">連線: <span class="line-count">0</span></span>
+                `;
+
+                let grid = document.createElement('div');
+                grid.className = 'bingo-grid';
+                grid.style.gridTemplateColumns = `repeat(${gameState.size}, 1fr)`;
+
+                for (let i = 0; i < totalCells; i++) {
+                    let cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    // 隨機模式自動填字，手動模式留白
+                    if (gameState.assignMode === 'random') {
+                        cell.innerText = playerWords[i] ? playerWords[i] : "";
+                    } else {
+                        cell.innerText = "";
+                    }
+                    
+                    cell.tabIndex = 0; cell.setAttribute('role','button'); cell.setAttribute('aria-pressed','false');
+                    cell.setAttribute('aria-label', cell.innerText ? ('格子：'+cell.innerText) : '空格子');
+                    cell.addEventListener('click', handleCellClick);
+                    cell.addEventListener('keydown', (ev)=>{ if(gameState.isEditMode) return; if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); handleCellClick({target:cell}); } });
+                    cell.addEventListener('input', () => { const t=cell.innerText.replace(/\s+/g,'').slice(0,6); if(cell.innerText!==t) cell.innerText=t; cell.dataset.word=t; cell.setAttribute('aria-label', t?('格子：'+t):'空格子'); });
+                    
+                    grid.appendChild(cell);
+                }
+
+                let stamp = document.createElement('div');
+                stamp.className = 'bingo-stamp';
+                stamp.innerText = 'BINGO!';
+
+                card.appendChild(header);
+                card.appendChild(grid);
+                card.appendChild(stamp);
+                container.appendChild(card);
+            }
+
+            // 重置狀態
+            gameState.activeWord = null;
+            document.getElementById('edit-mode-toggle').checked = false;
+            toggleEditMode();
+        }
+
+        // 處理上方字庫點擊
+        function selectWordFromPool(word, element) {
+            // 移除其他人的 active 狀態
+            document.querySelectorAll('.pool-word').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-pressed','false'); });
+            // 設定目前的字
+            element.classList.add('active'); element.setAttribute('aria-pressed','true');
+            gameState.activeWord = word;
+        }
+
+        function toggleEditMode() {
+            gameState.isEditMode = document.getElementById('edit-mode-toggle').checked;
+            let cells = document.querySelectorAll('.cell');
+            
+            if (gameState.isEditMode) {
+                document.body.classList.add('edit-mode');
+                cells.forEach(cell => cell.setAttribute('contenteditable', 'true'));
+            } else {
+                document.body.classList.remove('edit-mode');
+                cells.forEach(cell => cell.setAttribute('contenteditable', 'false'));
+                updateAllBoards();
+            }
+        }
+
+        function handleCellClick(e) {
+            if (gameState.isEditMode) return; 
+
+            let clickedCell = e.target;
+            let wordInCell = clickedCell.innerText.trim();
+
+            // 若格子是空的 (代表在填字階段)
+            if (wordInCell === "") {
+                if (gameState.assignMode === 'manual') {
+                    if (!gameState.activeWord) {
+                        showToast("請先從上方的字庫區點選一個要填入的字詞！");
+                        return;
+                    }
+                    
+                    // 檢查是否有啟用挑戰模式
+                    if (gameState.challenges.length > 0) {
+                        showChallenge(gameState.activeWord, clickedCell);
+                    } else {
+                        // 無挑戰，直接填入
+                        clickedCell.innerText = gameState.activeWord;
+                        clickedCell.classList.remove('marked');
+                    }
+                }
+                return;
+            }
+
+            // 若格子已有字 (遊戲圈選階段)
+            let isSync = document.getElementById('sync-toggle').checked;
+            let isCurrentlyMarked = clickedCell.classList.contains('marked');
+
+            if (isSync) {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    if (cell.innerText.trim() === wordInCell) {
+                        if (isCurrentlyMarked) {
+                            cell.classList.remove('marked');
+                        } else {
+                            cell.classList.add('marked');
+                        }
+                    }
+                });
+            } else {
+                clickedCell.classList.toggle('marked');
+            }
+
+            updateAllBoards();
+        }
+
+        // 顯示挑戰彈窗
+        function showChallenge(word, targetCell) {
+            gameState.pendingCell = targetCell;
+            
+            // 隨機抽取一項挑戰
+            let randomChallenge = gameState.challenges[Math.floor(Math.random() * gameState.challenges.length)];
+            
+            document.getElementById('challenge-word').innerText = word;
+            document.getElementById('challenge-task').innerText = randomChallenge;
+            document.getElementById('challenge-modal').style.display = 'flex';
+        }
+
+        // 挑戰成功
+        function passChallenge() {
+            if (gameState.pendingCell && gameState.activeWord) {
+                gameState.pendingCell.innerText = gameState.activeWord;
+                gameState.pendingCell.classList.remove('marked');
+            }
+            closeChallengeModal();
+        }
+
+        // 挑戰失敗
+        function failChallenge() {
+            closeChallengeModal();
+        }
+
+        function closeChallengeModal() {
+            document.getElementById('challenge-modal').style.display = 'none';
+            gameState.pendingCell = null;
+        }
+
+        // 判斷輸贏邏輯
+        function updateAllBoards() {
+            let cards = document.querySelectorAll('.player-card');
+            
+            cards.forEach(card => {
+                let grid = card.querySelector('.bingo-grid');
+                let cells = Array.from(grid.children);
+                let size = gameState.size;
+                let lines = 0;
+
+                let isMarked = (r, c) => cells[r * size + c].classList.contains('marked');
+
+                for (let r = 0; r < size; r++) {
+                    let win = true;
+                    for (let c = 0; c < size; c++) {
+                        if (!isMarked(r, c)) win = false;
+                    }
+                    if (win) lines++;
+                }
+
+                for (let c = 0; c < size; c++) {
+                    let win = true;
+                    for (let r = 0; r < size; r++) {
+                        if (!isMarked(r, c)) win = false;
+                    }
+                    if (win) lines++;
+                }
+
+                let winD1 = true;
+                for (let i = 0; i < size; i++) {
+                    if (!isMarked(i, i)) winD1 = false;
+                }
+                if (winD1) lines++;
+
+                let winD2 = true;
+                for (let i = 0; i < size; i++) {
+                    if (!isMarked(i, size - 1 - i)) winD2 = false;
+                }
+                if (winD2) lines++;
+
+                card.querySelector('.line-count').innerText = lines;
+                cells.forEach(c=>c.setAttribute('aria-pressed', c.classList.contains('marked')?'true':'false'));
+
+                if (lines >= gameState.target) {
+                    card.classList.add('winner');
+                } else {
+                    card.classList.remove('winner');
+                }
+            });
+            const prog=document.getElementById('progress-info');
+            if(prog){
+                const markedWords=new Set(Array.from(document.querySelectorAll('.cell.marked')).map(c=>c.innerText.trim()).filter(Boolean));
+                const winners=document.querySelectorAll('.player-card.winner').length;
+                prog.textContent='已圈選 '+markedWords.size+' 個字詞'+(winners?('・🏆 '+winners+' 人達成 BINGO'):'');
+            }
+        }
+
+        function resetGame() {
+            if(confirm("確定要結束這局，回到設定畫面嗎？")) {
+                document.getElementById('setup-screen').style.display = 'block';
+                document.getElementById('game-screen').style.display = 'none';
+                document.getElementById('word-pool-container').style.display = 'none';
+            }
+        }
+    </script>
+
+<script>
+/* === 強化層：驗證 / 持久化 / 匯入匯出（僅 localStorage） === */
+(function(){
+"use strict";
+var KEY="word-bingo-setup-v1";
+var DEFAULT_WORDS="日月山川風雨雷電春夏秋冬花草樹木鳥獸蟲魚天地人和";
+var toastTimer=null;
+window.showToast=function(msg){ var t=document.getElementById("toast");
+  if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.setAttribute("aria-live","polite"); document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove("show");},3400); };
+function storeGet(){ try{ var v=localStorage.getItem(KEY); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function storeSet(v){ try{ localStorage.setItem(KEY,JSON.stringify(v)); }catch(e){} }
+function parsePool(){
+  var raw=document.getElementById("word-list").value||"";
+  var mode=(document.querySelector('input[name="split-mode"]:checked')||{}).value||"char";
+  if(mode==="char") return Array.from(raw.replace(/[^㐀-鿿豈-﫿]/g,""));
+  return raw.split(/[\s,，、;；\n]+/).map(function(w){return w.trim();}).filter(Boolean);
+}
+function updateCount(){
+  var pool=parsePool(), uniq=new Set(pool);
+  var size=parseInt(document.getElementById("grid-size").value)||4;
+  var need=size*size;
+  document.getElementById("word-count").textContent=
+    "目前字庫："+pool.length+" 個（不重複 "+uniq.size+" 個）；"+size+"×"+size+" 每張卡需要 "+need+" 格"+
+    (uniq.size<need?"，建議補到至少 "+need+" 個不重複字詞，卡片才不會重複":"，數量充足 ✓");
+}
+function save(){
+  var data={};
+  ["grid-size","player-count","target-lines","word-list"].forEach(function(id){ data[id]=document.getElementById(id).value; });
+  data.split=(document.querySelector('input[name="split-mode"]:checked')||{}).value;
+  data.assign=(document.querySelector('input[name="assign-mode"]:checked')||{}).value;
+  data.challenge=document.getElementById("enable-challenge").checked;
+  data.challengeTypes=Array.from(document.querySelectorAll(".challenge-type:checked")).map(function(c){return c.value;});
+  storeSet(data);
+}
+function restore(){
+  var d=storeGet(); if(!d) return;
+  ["grid-size","player-count","target-lines","word-list"].forEach(function(id){ if(d[id]!=null) document.getElementById(id).value=d[id]; });
+  if(d.split){ var r=document.querySelector('input[name="split-mode"][value="'+d.split+'"]'); if(r) r.checked=true; }
+  if(d.assign){ var r2=document.querySelector('input[name="assign-mode"][value="'+d.assign+'"]'); if(r2) r2.checked=true; }
+  if(Array.isArray(d.challengeTypes)) document.querySelectorAll(".challenge-type").forEach(function(c){ c.checked=d.challengeTypes.indexOf(c.value)>=0; });
+  document.getElementById("enable-challenge").checked=!!d.challenge;
+  if(typeof toggleChallengeSetup==="function") toggleChallengeSetup();
+  if(d.assign==="manual"){ document.getElementById("enable-challenge").checked=!!d.challenge;
+    if(typeof toggleChallengeOptions==="function") toggleChallengeOptions(); }
+}
+restore(); updateCount();
+document.getElementById("setup-screen").addEventListener("input",function(){ save(); updateCount(); });
+document.getElementById("setup-screen").addEventListener("change",function(){ save(); updateCount(); });
+document.getElementById("btn-default-words").addEventListener("click",function(){
+  document.getElementById("word-list").value=DEFAULT_WORDS; save(); updateCount(); showToast("已填入範例生字，可直接修改");
+});
+document.getElementById("btn-clear-words").addEventListener("click",function(){
+  document.getElementById("word-list").value=""; save(); updateCount(); document.getElementById("word-list").focus();
+});
+document.getElementById("btn-export-words").addEventListener("click",function(){
+  var pool=Array.from(new Set(parsePool()));
+  if(!pool.length){ showToast("字庫是空的，先輸入一些生字"); return; }
+  var blob=new Blob([JSON.stringify(pool,null,2)],{type:"application/json;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="賓果字庫.json";
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+});
+var file=document.getElementById("import-words-file");
+document.getElementById("btn-import-words").addEventListener("click",function(){ file.click(); });
+file.addEventListener("change",function(){
+  var f=file.files&&file.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var text=String(reader.result||"");
+    try{
+      var data=JSON.parse(text), arr=null;
+      if(Array.isArray(data)) arr=data;
+      else if(data&&typeof data==="object"){ var k=Object.keys(data).find(function(x){return Array.isArray(data[x]);}); if(k) arr=data[k]; }
+      if(!arr) throw new Error("bad");
+      document.getElementById("word-list").value=arr.join("、");
+      var comma=document.querySelector('input[name="split-mode"][value="comma"]'); if(comma) comma.checked=true;
+      showToast("已匯入 "+arr.length+" 個字詞");
+    }catch(e){
+      if(text.trim()){ document.getElementById("word-list").value=text.trim(); showToast("已從純文字匯入字庫"); }
+      else showToast("匯入失敗：檔案是空的");
+    }
+    save(); updateCount(); file.value="";
+  };
+  reader.onerror=function(){ showToast("讀取檔案失敗"); };
+  reader.readAsText(f);
+});
+/* 開始前驗證與夾限（避免空字庫、格數不足、目標不可能達成） */
+var origStart=window.startGame, starting=false;
+window.startGame=function(){
+  if(starting) return;
+  var size=parseInt(document.getElementById("grid-size").value)||4;
+  size=Math.min(5,Math.max(3,size)); document.getElementById("grid-size").value=size;
+  var players=parseInt(document.getElementById("player-count").value);
+  if(isNaN(players)) players=4;
+  players=Math.min(10,Math.max(1,players)); document.getElementById("player-count").value=players;
+  var maxLines=size*2+2;
+  var target=parseInt(document.getElementById("target-lines").value);
+  if(isNaN(target)) target=1;
+  if(target>maxLines){ target=maxLines; showToast("獲勝線數最多 "+maxLines+" 條，已自動調整"); }
+  target=Math.max(1,target); document.getElementById("target-lines").value=target;
+  var pool=parsePool(), need=size*size;
+  var assign=(document.querySelector('input[name="assign-mode"]:checked')||{}).value;
+  if(!pool.length){ showToast("請先輸入生字字庫，或按「填入範例生字」"); document.getElementById("word-list").focus(); return; }
+  if(assign==="random"&&pool.length<need){
+    showToast("隨機填入需要至少 "+need+" 個字詞（目前 "+pool.length+" 個），請補字或改小格數"); return;
+  }
+  if(assign==="manual"&&new Set(pool).size<need){
+    showToast("提醒：不重複字詞少於 "+need+" 格，卡片會有空格或重複字");
+  }
+  if(assign==="manual"&&document.getElementById("enable-challenge").checked&&
+     !document.querySelector(".challenge-type:checked")){
+    showToast("已啟用挑戰模式，但沒有勾選任何挑戰類型"); return;
+  }
+  save(); starting=true;
+  try{ return origStart.apply(this,arguments); }
+  finally{ setTimeout(function(){starting=false;},800); }
+};
+/* 挑戰彈窗防重複點擊 */
+["passChallenge","failChallenge"].forEach(function(name){
+  var orig=window[name]; if(typeof orig!=="function") return; var busy=false;
+  window[name]=function(){ if(busy) return; busy=true;
+    try{ return orig.apply(this,arguments); } finally{ setTimeout(function(){busy=false;},600); } };
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ var m=document.getElementById("challenge-modal");
+    if(m&&m.style.display==="flex"&&typeof failChallenge==="function") failChallenge(); }
+});
+})();
+</script>
+
+</body>
+</html>

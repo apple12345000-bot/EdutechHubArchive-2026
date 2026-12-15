@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>舞台活動倒數計時器</title>
+<meta name="description" content="投影用大字倒數計時器：預設時間可自訂保存、提醒音效、超時正數計時與鍵盤快捷鍵。">
+<style>
+:root{--bg:#090d16;--panel:rgba(255,255,255,.06);--text:#f8fafc;--normal:#38bdf8;--warn:#facc15;--danger:#f87171;--over:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% 45%,#162238,#090d16 75%);background-color:var(--bg);color:var(--text);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:1.4rem;overflow-x:hidden}
+body.flash{animation:bgFlash .8s infinite alternate}
+@keyframes bgFlash{from{background-color:#090d16}to{background-color:#3b0712}}
+:focus-visible{outline:3px solid var(--normal);outline-offset:2px}
+.top-bar{width:100%;max-width:1400px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.left{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.back-link{color:var(--normal);text-decoration:none;font-weight:700;font-size:.92rem}
+.event-title{font-size:clamp(1.2rem,2.5vw,2rem);font-weight:700;letter-spacing:1px;color:#e2e8f0;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 12px;min-width:min(340px,80vw);font-family:inherit}
+.event-title:hover,.event-title:focus{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.05);color:#fff;outline:none}
+.top-controls{display:flex;gap:10px;flex-wrap:wrap}
+.icon-btn{background:var(--panel);border:1px solid rgba(255,255,255,.18);color:#e2e8f0;padding:10px 15px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.icon-btn:hover{background:rgba(255,255,255,.15)}
+.timer-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;padding:1rem 0}
+.status{font-size:clamp(1rem,1.8vw,1.4rem);font-weight:700;letter-spacing:3px;padding:7px 22px;border-radius:999px;background:rgba(56,189,248,.15);color:var(--normal);margin-bottom:1rem}
+.status.warn{background:rgba(250,204,21,.18);color:var(--warn)}
+.status.danger{background:rgba(239,68,68,.2);color:var(--danger)}
+.status.overtime{background:rgba(255,42,85,.22);color:var(--over)}
+.display{font-size:clamp(5.5rem,23vw,20rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-3px;text-shadow:0 0 40px rgba(56,189,248,.25);cursor:pointer;background:none;border:0;color:var(--text);font-family:inherit;padding:0}
+.display.warn{color:var(--warn)}.display.danger{color:var(--danger);animation:pulse 1s infinite}.display.overtime{color:var(--over)}
+@keyframes pulse{50%{transform:scale(1.03)}}
+.progress-wrap{width:min(80%,1000px);height:10px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden;margin-top:2rem}
+.progress{height:100%;width:100%;background:var(--normal);transition:width .2s linear}
+.bottom{width:100%;max-width:1150px;display:flex;flex-direction:column;align-items:center;gap:1.1rem}
+.presets{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center}
+.preset-wrap{display:inline-flex;align-items:stretch}
+.preset{background:var(--panel);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;padding:9px 18px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
+.preset:hover,.preset.active{background:rgba(56,189,248,.22);border-color:var(--normal);color:#fff}
+.preset-del{display:none;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5);color:#fca5a5;border-radius:9px;margin-left:4px;padding:0 10px;cursor:pointer;font-weight:800}
+body.editing-presets .preset-del{display:block}
+.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
+.btn-primary{background:linear-gradient(135deg,#0284c7,#2563eb);border:0;color:#fff;padding:16px 48px;font:inherit;font-size:1.35rem;font-weight:800;border-radius:14px;cursor:pointer;min-width:190px;box-shadow:0 8px 25px rgba(37,99,235,.4)}
+.btn-primary.running{background:linear-gradient(135deg,#d97706,#ea580c)}
+.btn-secondary{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;padding:16px 28px;font:inherit;font-size:1.15rem;font-weight:700;border-radius:14px;cursor:pointer}
+.hint{font-size:.86rem;color:#8fa3bb;text-align:center;line-height:1.7}
+dialog{border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:28px;width:min(400px,92vw);background:#1e293b;color:#fff;text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h2{margin-bottom:1.2rem}
+.time-inputs{display:flex;justify-content:center;align-items:flex-start;gap:12px;margin-bottom:1rem}
+.time-inputs input{width:96px;padding:12px;font:inherit;font-size:2rem;font-weight:800;text-align:center;background:#0f172a;border:1px solid #475569;border-radius:10px;color:#fff}
+.time-inputs .lab{font-size:.82rem;color:#a8b6c8;margin-top:5px}
+.time-inputs .colon{font-size:2rem;font-weight:800;padding-top:10px}
+.check{display:flex;gap:8px;justify-content:center;align-items:center;font-weight:700;margin-bottom:1.2rem;cursor:pointer}
+.dialog-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.dialog-actions .btn-secondary,.dialog-actions .btn-primary{padding:11px 24px;font-size:1rem;min-width:auto}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,16px);background:#1e293b;color:#fff;border:1px solid rgba(56,189,248,.5);padding:10px 22px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:640px){body{padding:1rem}.btn-primary{padding:14px 30px;font-size:1.15rem;min-width:160px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="left">
+    <a class="back-link" href="./">← 校務子中控台</a>
+    <a class="back-link" href="../../">← 中央頁</a>
+    <input class="event-title" id="eventTitle" type="text" maxlength="60" value="🎭 舞台表演計時" aria-label="活動標題（可修改）" title="點擊修改標題">
+  </div>
+  <div class="top-controls">
+    <button class="icon-btn" type="button" id="soundToggle" aria-pressed="true">🔊 音效：開</button>
+    <button class="icon-btn" type="button" id="overtimeToggle" aria-pressed="true">⏱️ 超時正數：開</button>
+    <button class="icon-btn" type="button" id="fullscreenBtn">⛶ 全螢幕</button>
+  </div>
+</div>
+
+<main class="timer-wrap">
+  <div class="status" id="statusBadge" role="status">準備就緒</div>
+  <button class="display" type="button" id="timerDisplay" title="點擊自訂分秒" aria-label="剩餘時間，點選自訂時間">03:00</button>
+  <div class="progress-wrap" aria-hidden="true"><div class="progress" id="progressBar"></div></div>
+</main>
+
+<div class="bottom">
+  <div class="presets" id="presets" aria-label="預設時間"></div>
+  <div class="actions">
+    <button class="btn-primary" type="button" id="startPauseBtn">▶ 開始計時</button>
+    <button class="btn-secondary" type="button" id="resetBtn">↺ 重置</button>
+    <button class="btn-secondary" type="button" id="plusMinuteBtn" title="在目前剩餘時間上加 1 分鐘">＋1 分鐘</button>
+  </div>
+  <p class="hint">快捷鍵：空白鍵 開始/暫停｜R 重置｜F 全螢幕｜點時間數字自訂分秒<br>預設時間、標題與開關設定會保存在這台裝置。</p>
+</div>
+
+<dialog id="customModal" aria-labelledby="modalTitle">
+  <h2 id="modalTitle">設定倒數時間</h2>
+  <div class="time-inputs">
+    <div><input type="number" id="inputMin" min="0" max="999" value="3" aria-label="分鐘"><div class="lab">分</div></div>
+    <span class="colon" aria-hidden="true">:</span>
+    <div><input type="number" id="inputSec" min="0" max="59" value="0" aria-label="秒"><div class="lab">秒</div></div>
+  </div>
+  <label class="check"><input type="checkbox" id="saveAsPreset"> 同時存成預設按鈕</label>
+  <div class="dialog-actions">
+    <button class="btn-secondary" type="button" id="cancelModalBtn">取消</button>
+    <button class="btn-primary" type="button" id="confirmTimeBtn">確定</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const STORAGE_KEY='stage-timer-v1';
+const DEFAULT_PRESETS=[60,90,120,180,240,300];
+const $=id=>document.getElementById(id);
+let presets=[...DEFAULT_PRESETS];
+let totalSeconds=180;
+let remainingMs=180000;      // 暫停時的剩餘毫秒
+let deadline=null;           // 執行中：結束時間戳（避免 setInterval 漂移）
+let rafId=null;
+let isRunning=false;
+let soundEnabled=true;
+let countOvertime=true;
+let warned30=false,lastTickSecond=null,timeUpPlayed=false;
+let toastTimer=null;
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400);}
+
+function save(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({
+    presets,totalSeconds,soundEnabled,countOvertime,title:$('eventTitle').value
+  }));}catch(e){/* 儲存失敗不中斷計時 */}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+    if(!d)return;
+    if(Array.isArray(d.presets)){
+      const clean=[...new Set(d.presets.map(n=>parseInt(n,10)).filter(n=>n>0&&n<=59940))].sort((a,b)=>a-b);
+      if(clean.length)presets=clean;
+    }
+    if(Number.isFinite(d.totalSeconds)&&d.totalSeconds>0&&d.totalSeconds<=59940)totalSeconds=d.totalSeconds;
+    if(typeof d.soundEnabled==='boolean')soundEnabled=d.soundEnabled;
+    if(typeof d.countOvertime==='boolean')countOvertime=d.countOvertime;
+    if(typeof d.title==='string'&&d.title.trim())$('eventTitle').value=d.title.slice(0,60);
+  }catch(e){}
+  remainingMs=totalSeconds*1000;
+}
+
+/* 音效 */
+let audioCtx=null;
+function ensureAudio(){
+  if(!soundEnabled)return null;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    return audioCtx;
+  }catch(e){return null;}
+}
+function playTone(freq,duration,type='sine',delay=0){
+  const ctx=ensureAudio();if(!ctx)return;
+  try{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    const t=ctx.currentTime+delay;
+    osc.type=type;osc.frequency.setValueAtTime(freq,t);
+    gain.gain.setValueAtTime(.25,t);
+    gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(t);osc.stop(t+duration);
+  }catch(e){}
+}
+const playWarn=()=>playTone(880,.4);
+const playTick=()=>playTone(660,.12,'triangle');
+const playTimeUp=()=>{playTone(987.77,.18,'sine',0);playTone(987.77,.18,'sine',.25);playTone(1318.51,.8,'sine',.5);};
+
+function formatTime(sec){
+  const sign=sec<0?'+':'';
+  const abs=Math.abs(sec);
+  const h=Math.floor(abs/3600),m=Math.floor(abs%3600/60),s=abs%60;
+  const mm=String(m).padStart(2,'0'),ss=String(s).padStart(2,'0');
+  return sign+(h>0?`${h}:${mm}:${ss}`:`${mm}:${ss}`);
+}
+function presetLabel(sec){
+  if(sec<60)return sec+' 秒';
+  const m=Math.floor(sec/60),s=sec%60;
+  return s?`${m} 分 ${s} 秒`:`${m} 分鐘`;
+}
+function currentRemainingMs(){
+  return isRunning&&deadline!==null?deadline-Date.now():remainingMs;
+}
+function displaySeconds(){
+  const ms=currentRemainingMs();
+  return ms>=0?Math.ceil(ms/1000):-Math.floor(-ms/1000);
+}
+
+function updateUI(){
+  const sec=displaySeconds();
+  const disp=$('timerDisplay'),badge=$('statusBadge');
+  disp.textContent=formatTime(sec);
+  disp.setAttribute('aria-label',`剩餘時間 ${formatTime(sec)}，點選自訂時間`);
+  disp.classList.remove('warn','danger','overtime');
+  badge.classList.remove('warn','danger','overtime');
+  const pct=totalSeconds>0?Math.max(0,Math.min(100,currentRemainingMs()/1000/totalSeconds*100)):0;
+  $('progressBar').style.width=pct+'%';
+  let color='var(--normal)';
+  if(sec<0){
+    disp.classList.add('overtime');badge.classList.add('overtime');
+    badge.textContent='⚠️ 已超時 '+formatTime(sec).slice(1);color='var(--over)';
+  }else if(sec===0){
+    disp.classList.add('danger');badge.classList.add('danger');
+    badge.textContent='⏰ 時間到！';color='var(--danger)';
+  }else if(sec<=10){
+    disp.classList.add('danger');badge.classList.add('danger');
+    badge.textContent='🔥 最後倒數';color='var(--danger)';
+  }else if(sec<=30&&totalSeconds>30){
+    disp.classList.add('warn');badge.classList.add('warn');
+    badge.textContent='⚡ 剩餘 30 秒內';color='var(--warn)';
+  }else{
+    badge.textContent=isRunning?'▶ 計時進行中':(remainingMs<totalSeconds*1000?'⏸ 已暫停':'⏸ 準備就緒');
+  }
+  $('progressBar').style.background=color;
+  document.body.classList.toggle('flash',isRunning&&sec<=0);
+  document.querySelectorAll('.preset[data-sec]').forEach(b=>
+    b.classList.toggle('active',parseInt(b.dataset.sec,10)===totalSeconds&&remainingMs===totalSeconds*1000&&!isRunning));
+}
+
+function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+function loop(){
+  if(!isRunning)return;
+  const sec=displaySeconds();
+  if(sec===30&&totalSeconds>30&&!warned30){warned30=true;playWarn();}
+  if(sec<=5&&sec>0&&lastTickSecond!==sec){lastTickSecond=sec;playTick();}
+  if(sec<=0&&!timeUpPlayed){
+    timeUpPlayed=true;playTimeUp();
+    if(!countOvertime){
+      remainingMs=0;isRunning=false;deadline=null;
+      $('startPauseBtn').textContent='▶ 開始計時';
+      $('startPauseBtn').classList.remove('running');
+      updateUI();toast('⏰ 時間到！');return;
+    }
+  }
+  updateUI();
+  rafId=requestAnimationFrame(loop);
+}
+function startTimer(){
+  if(isRunning)return;                       // 防重入
+  if(remainingMs<=0&&!countOvertime)remainingMs=totalSeconds*1000;
+  ensureAudio();
+  deadline=Date.now()+remainingMs;
+  isRunning=true;
+  $('startPauseBtn').textContent='⏸ 暫停';
+  $('startPauseBtn').classList.add('running');
+  stopLoop();rafId=requestAnimationFrame(loop);
+  updateUI();
+}
+function pauseTimer(){
+  if(!isRunning)return;
+  remainingMs=currentRemainingMs();
+  isRunning=false;deadline=null;stopLoop();
+  $('startPauseBtn').textContent='▶ 繼續計時';
+  $('startPauseBtn').classList.remove('running');
+  updateUI();
+}
+function resetTimer(){
+  isRunning=false;deadline=null;stopLoop();
+  remainingMs=totalSeconds*1000;
+  warned30=false;lastTickSecond=null;timeUpPlayed=false;
+  $('startPauseBtn').textContent='▶ 開始計時';
+  $('startPauseBtn').classList.remove('running');
+  updateUI();
+}
+function setDuration(seconds){
+  totalSeconds=Math.max(1,Math.min(59940,Math.round(seconds)));
+  resetTimer();save();
+}
+
+/* 預設按鈕（可編輯保存） */
+function renderPresets(){
+  const wrap=$('presets');wrap.innerHTML='';
+  presets.forEach(sec=>{
+    const holder=document.createElement('span');holder.className='preset-wrap';
+    const btn=document.createElement('button');btn.type='button';btn.className='preset';
+    btn.dataset.sec=sec;btn.textContent=presetLabel(sec);
+    btn.setAttribute('aria-label','設定 '+presetLabel(sec));
+    btn.addEventListener('click',()=>{setDuration(sec);toast('已設定 '+presetLabel(sec));});
+    const del=document.createElement('button');del.type='button';del.className='preset-del';del.textContent='✖';
+    del.setAttribute('aria-label','刪除預設 '+presetLabel(sec));
+    del.addEventListener('click',()=>{
+      if(presets.length<=1){toast('至少保留一個預設');return;}
+      presets=presets.filter(p=>p!==sec);save();renderPresets();updateUI();
+      toast('已刪除預設 '+presetLabel(sec));
+    });
+    holder.append(btn,del);wrap.appendChild(holder);
+  });
+  const custom=document.createElement('button');custom.type='button';custom.className='preset';
+  custom.textContent='⚙️ 自訂時間';custom.addEventListener('click',openCustomModal);
+  const edit=document.createElement('button');edit.type='button';edit.className='preset';
+  edit.textContent=document.body.classList.contains('editing-presets')?'✔️ 完成編輯':'✏️ 編輯預設';
+  edit.setAttribute('aria-pressed',String(document.body.classList.contains('editing-presets')));
+  edit.addEventListener('click',()=>{
+    document.body.classList.toggle('editing-presets');renderPresets();updateUI();
+    if(document.body.classList.contains('editing-presets'))toast('點預設旁的 ✖ 可刪除；新增請用「自訂時間」並勾選存成預設');
+  });
+  const reset=document.createElement('button');reset.type='button';reset.className='preset';
+  reset.textContent='恢復預設清單';
+  reset.addEventListener('click',()=>{
+    if(!confirm('恢復預設時間清單（1 分～5 分）？'))return;
+    presets=[...DEFAULT_PRESETS];save();renderPresets();updateUI();toast('已恢復預設清單');
+  });
+  wrap.append(custom,edit,reset);
+}
+
+$('startPauseBtn').addEventListener('click',()=>{isRunning?pauseTimer():startTimer();});
+$('resetBtn').addEventListener('click',()=>{resetTimer();toast('已重置為 '+formatTime(totalSeconds));});
+$('plusMinuteBtn').addEventListener('click',()=>{
+  if(isRunning&&deadline!==null)deadline+=60000;
+  else remainingMs+=60000;
+  if(displaySeconds()>30)warned30=false;
+  if(displaySeconds()>0)timeUpPlayed=false;
+  updateUI();toast('已加 1 分鐘');
+});
+function syncToggles(){
+  $('soundToggle').textContent=soundEnabled?'🔊 音效：開':'🔇 音效：關';
+  $('soundToggle').setAttribute('aria-pressed',String(soundEnabled));
+  $('overtimeToggle').textContent=countOvertime?'⏱️ 超時正數：開':'⏱️ 超時正數：關';
+  $('overtimeToggle').setAttribute('aria-pressed',String(countOvertime));
+}
+$('soundToggle').addEventListener('click',()=>{
+  soundEnabled=!soundEnabled;syncToggles();save();
+  if(soundEnabled)playTick();
+  toast(soundEnabled?'音效已開啟':'音效已關閉');
+});
+$('overtimeToggle').addEventListener('click',()=>{
+  countOvertime=!countOvertime;syncToggles();save();
+  if(!countOvertime&&isRunning&&displaySeconds()<=0)pauseTimer();
+  toast(countOvertime?'時間到後繼續計算超時':'時間到即停止');
+});
+$('eventTitle').addEventListener('change',save);
+function toggleFullScreen(){
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>toast('瀏覽器不允許全螢幕'));
+  else document.exitFullscreen().catch(()=>{});
+}
+$('fullscreenBtn').addEventListener('click',toggleFullScreen);
+
+function openCustomModal(){
+  $('inputMin').value=Math.floor(totalSeconds/60);
+  $('inputSec').value=totalSeconds%60;
+  $('saveAsPreset').checked=false;
+  $('customModal').showModal();$('inputMin').select();
+}
+$('timerDisplay').addEventListener('click',openCustomModal);
+$('cancelModalBtn').addEventListener('click',()=>$('customModal').close());
+$('confirmTimeBtn').addEventListener('click',()=>{
+  const m=Math.max(0,Math.min(999,parseInt($('inputMin').value,10)||0));
+  const s=Math.max(0,Math.min(59,parseInt($('inputSec').value,10)||0));
+  const total=m*60+s;
+  if(total<=0){toast('請輸入大於 0 的時間');return;}
+  setDuration(total);
+  if($('saveAsPreset').checked&&!presets.includes(total)){
+    presets.push(total);presets.sort((a,b)=>a-b);save();renderPresets();
+    toast('已設定 '+presetLabel(total)+' 並存成預設');
+  }else toast('已設定 '+presetLabel(total));
+  $('customModal').close();updateUI();
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select')||e.target.isContentEditable)return;
+  if(e.code==='Space'){
+    e.preventDefault();               // 避免按鈕 focus 時空白鍵重複觸發
+    isRunning?pauseTimer():startTimer();
+  }else if(e.key.toLowerCase()==='r')resetTimer();
+  else if(e.key.toLowerCase()==='f')toggleFullScreen();
+});
+document.addEventListener('visibilitychange',()=>{if(isRunning)updateUI();});
+
+load();syncToggles();renderPresets();resetTimer();
+</script>
+</body>
+</html>

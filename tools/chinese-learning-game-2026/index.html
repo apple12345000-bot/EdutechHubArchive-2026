@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國語數位基地 - 生字英雄傳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <!-- 引入動畫庫，讓網頁打開時有帥氣的登場效果 -->
+    
+    <style>
+        /* 基礎遊戲大廳風格 */
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            /* 神秘的魔幻暗色漸層背景 */
+            background: linear-gradient(135deg, #1a1c29 0%, #0e1017 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            color: #fff;
+        }
+
+        /* 遊戲主面板容器 */
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 50px 40px;
+            border-radius: 20px;
+            /* 讓面板邊框微微發光 */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 
+                        inset 0 0 15px rgba(255, 255, 255, 0.05);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        /* 標題：生字英雄傳 */
+        h1 {
+            font-size: 2.2rem;
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+            color: #ffd700; /* 皇家金色 */
+            /* 金色文字發光特效 */
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5),
+                         0 0 20px rgba(255, 215, 0, 0.2);
+        }
+
+        /* 任務卡牌群組 */
+        .btn-group {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            flex-wrap: wrap; /* RWD 自動換行 */
+        }
+
+        /* 基礎遊戲任務卡牌樣式 */
+        .btn {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 25px 20px;
+            color: white;
+            text-decoration: none;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 增加圖示間距與大小 */
+        .btn::before {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* 戰力懸停特效：浮起、發光、放大 */
+        .btn:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* ⚔️ 關卡一：魔王討伐戰 (熾烈紅) */
+        .btn-red {
+            background: linear-gradient(135deg, #bdc3c7, #2c3e50); /* 預備暗底 */
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        }
+        .btn-red:hover {
+            box-shadow: 0 0 25px rgba(255, 75, 43, 0.6);
+        }
+        .btn-red::before { content: "⚔️"; }
+
+        /* 📜 關卡二：公會懸賞任務 (翡翠綠) */
+        .btn-green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .btn-green:hover {
+            box-shadow: 0 0 25px rgba(56, 239, 125, 0.6);
+        }
+        .btn-green::before { content: "📜"; }
+
+        /* 🏰 關卡三：陣營領地戰 (神秘紫) */
+        .btn-purple {
+            background: linear-gradient(135deg, #8a2387 0%, #e94057 50%, #f27121 100%);
+        }
+        .btn-purple:hover {
+            box-shadow: 0 0 25px rgba(138, 35, 135, 0.6);
+        }
+        .btn-purple::before { content: "🏰"; }
+
+    
+        /* === 強化層 === */
+        *{box-sizing:border-box}
+        body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;flex-direction:column}
+        :focus-visible{outline:3px solid #ffd54f;outline-offset:3px}
+        .back-nav{width:100%;max-width:800px;margin:0 auto 16px;text-align:left}
+        .back-nav a{color:#ffe082;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700}
+        .back-nav a:hover{background:rgba(255,255,255,.18)}
+        .container{animation:rise .6s ease both}
+        @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+        .subtitle{color:#cfd8dc;line-height:1.7;margin:-22px 0 28px}
+        .btn small{font-size:.85rem;font-weight:400;opacity:.92;margin-top:8px;line-height:1.5}
+        .panel{margin-top:28px;text-align:left;background:rgba(0,0,0,.3);border:1px dashed rgba(255,213,79,.5);border-radius:14px;padding:18px}
+        .panel h2{margin:0 0 8px;font-size:1.1rem;color:#ffd54f}
+        .panel p{color:#ddd;line-height:1.7;font-size:.92rem}
+        .panel .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+        .panel input,.panel textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;margin-top:8px}
+        .tool-btn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.4);padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:700;font-family:inherit}
+        .tool-btn:hover{background:rgba(255,255,255,.22)}
+        .lesson-chip{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 12px;margin:4px 4px 0 0;font-size:.9rem}
+        .lesson-chip button{background:none;border:none;color:#ffab91;cursor:pointer;font-weight:900;padding:0}
+        #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;border:1px solid #ffd54f;padding:12px 20px;border-radius:12px;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;font-weight:700}
+        #toast.show{opacity:1;transform:translateX(-50%)}
+        @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+    
+    </style>
+</head>
+<body>
+
+    <!-- container 加上登場動畫，讓進入基地時很有儀式感 -->
+    <nav class="back-nav" aria-label="導覽"><a href="../../">← 回到中央頁</a></nav>
+    <div class="container">
+        <h1>國語數位基地<br>✨ 生字英雄傳 ✨</h1>
+        <p class="subtitle">三種玩法共用同一份課別生字題庫：選一關開始，或先在下方建立自己的課別，進關卡後就能直接選用。</p>
+        
+        <div class="btn-group">
+            <!-- 各自對應 page1, page2, page3 資料夾 -->
+            <a href="./page1/" class="btn btn-red" aria-label="關卡一：魔王討伐戰">魔王討伐戰<small>組隊擲骰前進，造詞攻擊魔王</small></a>
+            <a href="./page2/" class="btn btn-green" aria-label="關卡二：公會懸賞任務">公會懸賞任務<small>採集生字能量，完成懸賞委託</small></a>
+            <a href="./page3/" class="btn btn-purple" aria-label="關卡三：陣營領地戰">陣營領地戰<small>陣營對抗，佔領與升級生字領地</small></a>
+        </div>
+
+        <section class="panel" aria-label="我的自訂課別">
+            <h2>🗂️ 我的自訂課別</h2>
+            <p id="bank-status" role="status">內建題庫載入中…</p>
+            <div id="custom-list"></div>
+            <input type="text" id="new-lesson-name" placeholder="課別名稱，如：期中考複習" maxlength="30" aria-label="課別名稱">
+            <textarea id="new-lesson-words" rows="2" placeholder="貼上生字，如：日月山川風雨雷電" aria-label="生字內容"></textarea>
+            <div class="row">
+                <button type="button" class="tool-btn" id="btn-add-lesson">💾 新增／更新課別</button>
+                <button type="button" class="tool-btn" id="btn-export">⬇️ 匯出全部自訂課別</button>
+                <button type="button" class="tool-btn" id="btn-import">⬆️ 匯入 JSON／純文字</button>
+                <input type="file" id="import-file" accept=".json,.txt" hidden>
+            </div>
+            <p>資料只保存在這台裝置的瀏覽器（localStorage），不會上傳。</p>
+        </section>
+        </div>
+<script>
+/* === 強化層：大廳題庫總覽與自訂課別管理（僅 localStorage） === */
+(function(){
+"use strict";
+var BUILTIN = {"lesson1": ["苗", "雄", "赳", "昂", "巡", "呷", "甲", "喚", "禾", "豐", "季", "穗", "燦"], "lesson2": ["建", "築", "致", "棟", "囪", "強", "覽", "塔", "設", "悶", "施", "簾", "瓢", "僅", "碳"], "lesson3": ["傍", "橘", "敏", "捷", "朝", "舍", "伏", "蒼", "翠", "巨", "周", "臨", "黯", "溪", "迴"], "lesson4": ["艘", "舟", "列", "戴", "盔", "召", "賜", "饒", "佑", "順", "串", "激", "共", "餘", "予"], "lesson5": ["慶", "褲", "華", "披", "紗", "袍", "巾", "袖", "鯉", "庭", "旗", "偶", "未", "翁"], "lesson6": ["簇", "碎", "彎", "層", "鋪", "漫", "遍", "潔", "桐", "瞬", "踮", "亭", "芝", "磨", "擂"], "lesson7": ["曉", "賽", "弱", "哀", "准", "觸", "振", "局", "反", "輸", "討", "支", "壘", "菠", "勝"], "lesson8": ["領", "喘", "愈", "噪", "拚", "衝", "猶", "豫", "膽", "插", "腰", "贏", "硬", "挨", "罵"], "lesson9": ["盛", "劃", "選", "途", "霧", "舒", "緩", "巧", "透", "棧", "捉", "似", "眺", "秀", "趟"], "lesson10": ["芭", "焰", "擔", "搧", "熄", "獨", "嫂", "菩", "薩", "丹", "關", "椅", "訣", "乃", "聖"], "lesson11": ["租", "蒙", "瘦", "肺", "炎", "咳", "醫", "危", "嚴", "藤", "磚", "薄", "賺", "搬", "梯"], "lesson12": ["閱", "扶", "捐", "烈", "犧", "牲", "踴", "穫", "任", "務", "鐘", "響", "欄"]};
+var KEY="hero-custom-lessons-v1";
+function get(){ try{ var v=localStorage.getItem(KEY); var d=v?JSON.parse(v):{}; return (d&&typeof d==="object"&&!Array.isArray(d))?d:{}; }catch(e){ return {}; } }
+function set(v){ try{ localStorage.setItem(KEY,JSON.stringify(v)); return true; }catch(e){ return false; } }
+function cjk(s){ return String(s||"").replace(/[^㐀-鿿豈-﫿]/g,""); }
+var toastTimer=null;
+function toast(msg){ var t=document.getElementById("toast");
+  if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove("show");},3200); }
+function render(builtinNote){
+  var all=get(), names=Object.keys(all);
+  var total=Object.keys(BUILTIN).reduce(function(n,k){return n+BUILTIN[k].length;},0);
+  document.getElementById("bank-status").textContent=
+    "內建題庫："+Object.keys(BUILTIN).length+" 課、共 "+total+" 字"+(builtinNote?"（"+builtinNote+"）":"")+
+    "；我的自訂課別："+names.length+" 個。進任一關卡後可在課別選單選用。";
+  var list=document.getElementById("custom-list"); list.innerHTML="";
+  names.forEach(function(name){
+    var chip=document.createElement("span"); chip.className="lesson-chip";
+    var label=document.createElement("span"); label.textContent="⭐ "+name+"（"+all[name].length+" 字）";
+    var del=document.createElement("button"); del.type="button"; del.textContent="✕";
+    del.setAttribute("aria-label","刪除課別 "+name);
+    del.addEventListener("click",function(){ var a=get(); delete a[name]; set(a); render(); toast("已刪除「"+name+"」"); });
+    chip.appendChild(label); chip.appendChild(del); list.appendChild(chip);
+  });
+}
+render();
+if(typeof fetch==="function"){
+  fetch("./words.json").then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(d){ if(d&&typeof d==="object"){ BUILTIN=d; render(); } })
+    .catch(function(){ render("題庫檔載入失敗，已使用內建備份"); });
+}
+document.getElementById("btn-add-lesson").addEventListener("click",function(){
+  var name=document.getElementById("new-lesson-name").value.trim();
+  var chars=cjk(document.getElementById("new-lesson-words").value).split("");
+  if(!name){ toast("請先輸入課別名稱"); return; }
+  if(chars.length<4){ toast("生字至少需要 4 個字"); return; }
+  var all=get(); all[name]=chars;
+  if(set(all)){ render(); toast("已儲存「"+name+"」（"+chars.length+" 字）"); }
+  else toast("儲存失敗：瀏覽器儲存空間不可用");
+});
+document.getElementById("btn-export").addEventListener("click",function(){
+  var all=get();
+  if(!Object.keys(all).length){ toast("目前沒有自訂課別可匯出"); return; }
+  var blob=new Blob([JSON.stringify(all,null,2)],{type:"application/json;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="我的生字課別.json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},400);
+});
+var file=document.getElementById("import-file");
+document.getElementById("btn-import").addEventListener("click",function(){ file.click(); });
+file.addEventListener("change",function(){
+  var f=file.files&&file.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var text=String(reader.result||"");
+    try{
+      var data=JSON.parse(text), all=get(), n=0;
+      if(Array.isArray(data)){ var ch=cjk(data.join("")).split("").filter(Boolean);
+        if(ch.length){ all["匯入課別"]=ch; n=1; } }
+      else if(data&&typeof data==="object"){ Object.keys(data).forEach(function(k){
+        if(Array.isArray(data[k])){ all[k]=cjk(data[k].join("")).split("").filter(Boolean); n++; } }); }
+      if(!n) throw new Error("empty");
+      set(all); render(); toast("已匯入 "+n+" 個課別");
+    }catch(e){
+      var chars=cjk(text);
+      if(chars.length>=4){ document.getElementById("new-lesson-words").value=chars; toast("已讀入 "+chars.length+" 字，請填課別名稱後按新增"); }
+      else toast("匯入失敗：檔案裡找不到足夠生字");
+    }
+    file.value="";
+  };
+  reader.onerror=function(){ toast("讀取檔案失敗"); };
+  reader.readAsText(f);
+});
+})();
+</script>
+</body>
+</html>

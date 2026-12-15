@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 校園聖誕節抽獎系統</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  /* ===================== 全域重置與基底 ===================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-dark: #071324;
+    --bg-mid:  #0f2537;
+    --gold:    #FFD700;
+    --gold2:   #FFA500;
+    --red:     #C0392B;
+    --green:   #27AE60;
+    --white:   #FFFFFF;
+    --glass:   rgba(255,255,255,0.08);
+    --glass-border: rgba(255,255,255,0.18);
+    --shadow:  0 8px 32px rgba(0,0,0,0.5);
+    --radius:  18px;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', '微軟正黑體', 'PingFang TC', system-ui, sans-serif;
+    background: radial-gradient(ellipse at 30% 20%, #0d2140 0%, #071324 60%, #04080f 100%);
+    color: #fff;
+    user-select: none;
+  }
+
+  /* ===================== Canvas（雪花＋球體）===================== */
+  #snowCanvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+  #sphereCanvas {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 1;
+  }
+
+  /* ===================== 頂部 HUD ===================== */
+  #topHud {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    background: linear-gradient(180deg, rgba(7,19,36,0.92) 0%, transparent 100%);
+  }
+  #titleArea { display: flex; flex-direction: column; }
+  #mainTitle {
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, #FFD700, #fff, #FFD700);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 12px rgba(255,215,0,0.6));
+  }
+  #prizeLabel {
+    font-size: clamp(1rem, 2vw, 1.5rem);
+    font-weight: 700;
+    color: #FFD700;
+    letter-spacing: 2px;
+    margin-top: 2px;
+    text-shadow: 0 0 10px rgba(255,215,0,0.8);
+  }
+  #hudRight { display: flex; align-items: center; gap: 10px; }
+  .hudBtn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 50px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hudBtn:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,215,0,0.5); }
+  #muteBtn { font-size: 1.3rem; padding: 8px 12px; }
+
+  /* ===================== 底部控制台 ===================== */
+  #bottomBar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex; align-items: center; justify-content: center; gap: 20px;
+    padding: 20px 30px 24px;
+    background: linear-gradient(0deg, rgba(7,19,36,0.95) 0%, transparent 100%);
+  }
+  #prizeInput {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,215,0,0.4);
+    color: #FFD700;
+    border-radius: 50px;
+    padding: 10px 20px;
+    font-size: 1rem; font-weight: 700;
+    text-align: center; width: 220px;
+    outline: none;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s;
+  }
+  #prizeInput:focus { border-color: #FFD700; box-shadow: 0 0 12px rgba(255,215,0,0.4); }
+  #countSelect {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; border-radius: 50px;
+    padding: 10px 16px; font-size: 0.9rem;
+    cursor: pointer; outline: none;
+    backdrop-filter: blur(8px);
+  }
+  #countSelect option { background: #0f2537; }
+  #drawBtn {
+    padding: 14px 48px;
+    font-size: 1.3rem; font-weight: 900;
+    letter-spacing: 3px;
+    border: none; border-radius: 50px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FFD700 100%);
+    color: #071324;
+    box-shadow: 0 0 24px rgba(255,165,0,0.6), 0 4px 16px rgba(0,0,0,0.4);
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  #drawBtn::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  #drawBtn:hover::before { transform: translateX(100%); }
+  #drawBtn:hover { transform: scale(1.04); box-shadow: 0 0 36px rgba(255,165,0,0.8), 0 6px 24px rgba(0,0,0,0.5); }
+  #drawBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .excludeWrap {
+    display: flex; align-items: center; gap: 8px;
+    color: rgba(255,255,255,0.75); font-size: 0.85rem;
+  }
+  .excludeWrap input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: #FFD700; }
+
+  /* 統計資訊 */
+  #statsBar {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    z-index: 10;
+    display: flex; gap: 20px;
+    color: rgba(255,255,255,0.5); font-size: 0.8rem;
+    pointer-events: none;
+  }
+  .statItem span { color: #FFD700; font-weight: 700; }
+
+  /* ===================== 中獎卡片容器 ===================== */
+  #cardsContainer {
+    position: fixed; inset: 0;
+    z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 20px;
+    padding: 100px 40px 110px;
+    pointer-events: none;
+  }
+
+  /* 單張中獎卡片 */
+  .winCard {
+    background: rgba(7,19,36,0.55);
+    backdrop-filter: blur(20px) saturate(1.5);
+    border: 1.5px solid rgba(255,215,0,0.6);
+    border-radius: 24px;
+    padding: 28px 36px;
+    min-width: 240px; max-width: 340px;
+    text-align: center;
+    box-shadow:
+      0 0 0 1px rgba(255,215,0,0.15),
+      0 0 40px rgba(255,215,0,0.25),
+      0 20px 60px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.15);
+    opacity: 0; transform: scale(0.3);
+    position: relative; overflow: hidden;
+    pointer-events: auto;
+  }
+  .winCard::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg,
+      rgba(255,215,0,0.06) 0%,
+      transparent 40%,
+      rgba(255,215,0,0.04) 100%);
+    pointer-events: none;
+  }
+  /* 金邊光暈動畫 */
+  .winCard::after {
+    content: '';
+    position: absolute; inset: -1px;
+    border-radius: 24px;
+    background: linear-gradient(90deg, #FFD700, #FFA500, #FFD700, #FFA500, #FFD700);
+    background-size: 300% 100%;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    padding: 1.5px;
+    animation: borderGlow 2.5s linear infinite;
+  }
+  @keyframes borderGlow {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
+  }
+  .cardBadge {
+    font-size: 2.5rem; margin-bottom: 8px;
+    filter: drop-shadow(0 0 8px rgba(255,215,0,0.8));
+  }
+  .cardPrize {
+    font-size: 0.85rem; font-weight: 600;
+    color: rgba(255,215,0,0.8);
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 10px;
+    text-shadow: 0 0 10px rgba(255,215,0,0.5);
+  }
+  .cardId {
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-weight: 900;
+    color: #FFD700;
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(255,215,0,0.8);
+    margin-bottom: 6px;
+  }
+  .cardName {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, #fff 0%, #FFD700 50%, #fff 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 16px rgba(255,215,0,0.6));
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .cardRank {
+    font-size: 0.75rem; color: rgba(255,255,255,0.4);
+    letter-spacing: 1px; margin-top: 6px;
+  }
+  /* 聖誕樹SVG徽章 */
+  .svgBadge { width: 56px; height: 56px; margin: 0 auto 10px; display: block; }
+
+  /* ===================== 聚光暗幕 ===================== */
+  #spotlight {
+    position: fixed; inset: 0; z-index: 15;
+    background: radial-gradient(ellipse 50% 60% at 50% 50%,
+      transparent 0%, rgba(0,0,0,0.75) 100%);
+    opacity: 0; pointer-events: none;
+  }
+
+  /* ===================== 側邊設定抽屜 ===================== */
+  #settingsDrawer {
+    position: fixed; top: 0; right: -420px; bottom: 0;
+    width: 420px; z-index: 100;
+    background: rgba(7,19,36,0.97);
+    backdrop-filter: blur(20px);
+    border-left: 1px solid rgba(255,255,255,0.1);
+    padding: 20px;
+    overflow-y: auto;
+    transition: right 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    scrollbar-width: thin; scrollbar-color: rgba(255,215,0,0.3) transparent;
+  }
+  #settingsDrawer.open { right: 0; }
+  #drawerOverlay {
+    position: fixed; inset: 0; z-index: 99;
+    background: rgba(0,0,0,0.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  #drawerOverlay.show { opacity: 1; pointer-events: auto; }
+
+  .drawerTitle {
+    font-size: 1.3rem; font-weight: 800;
+    color: #FFD700; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .drawerSection { margin-bottom: 20px; }
+  .drawerLabel {
+    font-size: 0.8rem; color: rgba(255,255,255,0.5);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 8px;
+  }
+  #nameListArea {
+    width: 100%; height: 200px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    color: #fff; padding: 10px; font-size: 0.85rem;
+    resize: vertical; outline: none; font-family: monospace;
+    line-height: 1.6;
+  }
+  #nameListArea:focus { border-color: rgba(255,215,0,0.5); }
+  .drawerBtn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 8px; cursor: pointer;
+    font-size: 0.85rem; font-weight: 600; border: none;
+    transition: all 0.2s; margin: 4px;
+  }
+  .drawerBtn.primary { background: linear-gradient(135deg,#FFD700,#FFA500); color: #071324; }
+  .drawerBtn.primary:hover { filter: brightness(1.1); }
+  .drawerBtn.danger { background: rgba(192,57,43,0.3); border: 1px solid rgba(192,57,43,0.5); color: #e74c3c; }
+  .drawerBtn.danger:hover { background: rgba(192,57,43,0.5); }
+  .drawerBtn.secondary { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; }
+  .drawerBtn.secondary:hover { background: rgba(255,255,255,0.15); }
+
+  #importStatus {
+    font-size: 0.8rem; color: #2ecc71; margin-top: 6px; min-height: 20px;
+  }
+
+  /* 中獎名單彈窗 */
+  #resultsModal {
+    position: fixed; inset: 0; z-index: 200;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(5px);
+  }
+  #resultsModal.show { display: flex; }
+  .modalBox {
+    background: linear-gradient(135deg, #0d1f35, #071324);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 20px; padding: 30px;
+    width: 90%; max-width: 700px; max-height: 80vh;
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+  }
+  .modalTitle {
+    font-size: 1.4rem; font-weight: 800; color: #FFD700;
+    margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .closeBtn {
+    background: none; border: none; color: rgba(255,255,255,0.5);
+    font-size: 1.5rem; cursor: pointer; transition: color 0.2s;
+  }
+  .closeBtn:hover { color: #fff; }
+  #resultsTable {
+    overflow-y: auto; flex: 1; margin-bottom: 16px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,215,0,0.3) transparent;
+  }
+  .resultItem {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    transition: background 0.15s;
+  }
+  .resultItem:hover { background: rgba(255,255,255,0.05); }
+  .resultItem .rNo { color: rgba(255,215,0,0.5); font-size: 0.8rem; width: 28px; }
+  .resultItem .rPrize { color: rgba(255,215,0,0.8); font-size: 0.75rem; min-width: 100px; }
+  .resultItem .rId { color: rgba(255,255,255,0.7); font-size: 0.85rem; min-width: 70px; font-family: monospace; }
+  .resultItem .rName { color: #fff; font-weight: 600; font-size: 0.95rem; }
+  .modalActions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* 通知提示 */
+  #toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+    z-index: 300; background: rgba(39,174,96,0.9);
+    color: #fff; padding: 10px 24px; border-radius: 50px;
+    font-size: 0.9rem; font-weight: 600;
+    opacity: 0; transition: all 0.3s;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 光輝顆粒容器 */
+  #particleLayer {
+    position: fixed; inset: 0; z-index: 16; pointer-events: none;
+  }
+
+  /* 旋轉中指示器 */
+  #spinningIndicator {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    z-index: 18;
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: #FFD700;
+    text-shadow: 0 0 30px rgba(255,215,0,0.9), 0 0 60px rgba(255,165,0,0.6);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :focus-visible{outline:3px solid #FFD700;outline-offset:2px}
+  #bottomBar{flex-wrap:wrap}
+  #settingsDrawer{width:min(420px,94vw);right:min(-420px,-94vw)}
+  #settingsDrawer.open{right:0}
+  #topHud{flex-wrap:wrap;gap:10px}
+  @media (max-width:760px){
+    #topHud{padding:10px 12px}
+    #bottomBar{gap:10px;padding:14px 12px 18px}
+    #prizeInput{width:min(220px,80vw)}
+    #drawBtn{padding:13px 34px;font-size:1.15rem}
+    #statsBar{bottom:auto;top:118px}
+    #cardsContainer{padding:130px 14px 170px}
+    .winCard{min-width:min(240px,86vw);padding:22px 18px}
+    .resultItem{flex-wrap:wrap}
+  }
+  @media (prefers-reduced-motion:reduce){.winCard::after{animation:none}}
+</style>
+</head>
+<body>
+
+<!-- 雪花 Canvas -->
+<canvas id="snowCanvas"></canvas>
+
+<!-- 3D球體 Canvas -->
+<canvas id="sphereCanvas"></canvas>
+
+<!-- 粒子層 -->
+<div id="particleLayer"></div>
+
+<!-- 聚光暗幕 -->
+<div id="spotlight"></div>
+
+<!-- 旋轉提示 -->
+<div id="spinningIndicator">✨ 命運之輪，開始旋轉 ✨</div>
+
+<!-- 頂部 HUD -->
+<div id="topHud">
+  <div id="titleArea">
+    <div id="mainTitle">🎄 校園聖誕節抽獎 🎄</div>
+    <div id="prizeLabel">— 恭喜所有得獎者 —</div>
+  </div>
+  <div id="hudRight">
+    <a class="hudBtn" href="./" style="text-decoration:none">← 子中控台</a>
+    <a class="hudBtn" href="../../" style="text-decoration:none">← 中央頁</a>
+    <button class="hudBtn" id="viewResultsBtn">🏆 查看中獎名單</button>
+    <button class="hudBtn" id="settingsBtn">⚙️ 設定</button>
+    <button class="hudBtn" id="muteBtn" aria-label="切換音效">🔔</button>
+  </div>
+</div>
+
+<!-- 底部控制台 -->
+<div id="statsBar">
+  <div class="statItem">總人數：<span id="totalCount">0</span></div>
+  <div class="statItem">可抽人數：<span id="availCount">0</span></div>
+  <div class="statItem">已中獎：<span id="wonCount">0</span></div>
+</div>
+<div id="bottomBar">
+  <input id="prizeInput" aria-label="獎項名稱" type="text" placeholder="🎁 獎項名稱" value="聖誕驚喜獎">
+  <select id="countSelect" aria-label="抽取人數">
+    <option value="1">抽 1 人</option>
+    <option value="2">抽 2 人</option>
+    <option value="3">抽 3 人</option>
+    <option value="4">抽 4 人</option>
+    <option value="5">抽 5 人</option>
+    <option value="6">抽 6 人</option>
+    <option value="7">抽 7 人</option>
+    <option value="8">抽 8 人</option>
+    <option value="9">抽 9 人</option>
+    <option value="10">抽 10 人</option>
+  </select>
+  <label class="excludeWrap">
+    <input type="checkbox" id="excludeWon" checked>
+    排除已中獎者
+  </label>
+  <button id="drawBtn">🎲 開始抽獎</button>
+</div>
+
+<!-- 中獎卡片容器 -->
+<div id="cardsContainer"></div>
+
+<!-- 設定側邊抽屜遮罩 -->
+<div id="drawerOverlay"></div>
+
+<!-- 設定側邊抽屜 -->
+<div id="settingsDrawer">
+  <div class="drawerTitle">⚙️ 活動控台設定</div>
+
+  <div class="drawerSection">
+    <div class="drawerLabel">📋 匯入名單（編號 Tab 姓名，每行一筆；只寫姓名也可以）</div>
+    <textarea id="nameListArea" aria-label="貼上名單" placeholder="格式範例：
+01&#9;學生01
+02&#9;學生02
+（只寫姓名也可以，每行一位）"></textarea>
+    <div id="importStatus"></div>
+    <div>
+      <button class="drawerBtn primary" id="importBtn">📥 匯入名單</button>
+      <button class="drawerBtn secondary" id="loadSampleBtn">🧪 載入 30 筆範例</button>
+    </div>
+  </div>
+
+  <div class="drawerSection">
+    <div class="drawerLabel">⚠️ 危險操作</div>
+    <button class="drawerBtn danger" id="resetWonBtn">🔄 重置中獎紀錄</button>
+    <button class="drawerBtn danger" id="clearAllBtn">🗑️ 清除所有資料</button>
+  </div>
+
+  <div class="drawerSection">
+    <div class="drawerLabel">ℹ️ 使用說明</div>
+    <div style="font-size:0.8rem;color:rgba(255,255,255,0.5);line-height:1.8;">
+      1. 從 Excel 複製兩欄（編號＋姓名）貼入上方文字框，或每行只寫一位姓名<br>
+      2. 點「匯入名單」完成載入（資料自動儲存）<br>
+      3. 在底部輸入獎項名稱、選擇抽取人數<br>
+      4. 按「開始抽獎」啟動動畫<br>
+      5. 中獎結果可在「查看中獎名單」匯出 CSV
+    </div>
+  </div>
+
+  <button class="drawerBtn secondary" id="closeDrawerBtn" style="width:100%;justify-content:center;margin-top:10px;">✕ 關閉</button>
+</div>
+
+<!-- 中獎名單彈窗 -->
+<div id="resultsModal">
+  <div class="modalBox">
+    <div class="modalTitle">
+      🏆 中獎名單
+      <button class="closeBtn" id="closeModal" aria-label="關閉中獎名單">✕</button>
+    </div>
+    <div id="resultsTable"></div>
+    <div class="modalActions">
+      <button class="drawerBtn primary" id="copyResultsBtn">📋 複製文字</button>
+      <button class="drawerBtn secondary" id="exportCsvBtn">📊 匯出 CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- SVG 徽章模板 -->
+<svg style="display:none">
+  <symbol id="xmas-tree" viewBox="0 0 48 48">
+    <polygon points="24,2 10,20 16,20 6,36 18,36 14,46 34,46 30,36 42,36 32,20 38,20" fill="#27AE60"/>
+    <polygon points="24,2 10,20 16,20 6,36 18,36 14,46 34,46 30,36 42,36 32,20 38,20" fill="none" stroke="#2ecc71" stroke-width="1"/>
+    <circle cx="17" cy="22" r="2.5" fill="#FFD700"/>
+    <circle cx="30" cy="27" r="2" fill="#C0392B"/>
+    <circle cx="22" cy="32" r="2.5" fill="#3498DB"/>
+    <circle cx="32" cy="34" r="2" fill="#FFD700"/>
+    <circle cx="14" cy="32" r="1.8" fill="#E74C3C"/>
+    <polygon points="24,0 25.5,5 30,5 26.5,8 28,13 24,10 20,13 21.5,8 18,5 22.5,5" fill="#FFD700"/>
+  </symbol>
+  <symbol id="snowflake" viewBox="0 0 48 48">
+    <line x1="24" y1="4" x2="24" y2="44" stroke="rgba(255,255,255,0.9)" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="4" y1="24" x2="44" y2="24" stroke="rgba(255,255,255,0.9)" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="9.4" y1="9.4" x2="38.6" y2="38.6" stroke="rgba(255,255,255,0.9)" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="38.6" y1="9.4" x2="9.4" y2="38.6" stroke="rgba(255,255,255,0.9)" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="24" cy="4" r="3" fill="rgba(255,255,255,0.9)"/>
+    <circle cx="24" cy="44" r="3" fill="rgba(255,255,255,0.9)"/>
+    <circle cx="4" cy="24" r="3" fill="rgba(255,255,255,0.9)"/>
+    <circle cx="44" cy="24" r="3" fill="rgba(255,255,255,0.9)"/>
+    <circle cx="24" cy="24" r="4" fill="rgba(255,255,255,0.9)"/>
+    <circle cx="9.4" cy="9.4" r="2.5" fill="rgba(200,230,255,0.9)"/>
+    <circle cx="38.6" cy="9.4" r="2.5" fill="rgba(200,230,255,0.9)"/>
+    <circle cx="9.4" cy="38.6" r="2.5" fill="rgba(200,230,255,0.9)"/>
+    <circle cx="38.6" cy="38.6" r="2.5" fill="rgba(200,230,255,0.9)"/>
+  </symbol>
+</svg>
+
+<script>
+// =====================================================================
+// CDN 失敗降級：GSAP / confetti 載入失敗時抽獎仍可完成
+if (typeof gsap === 'undefined') {
+  window.gsap = {
+    to(target, vars) {
+      vars = vars || {};
+      const apply = el => {
+        if (vars.opacity !== undefined) el.style.opacity = vars.opacity;
+        if (vars.scale !== undefined || vars.y !== undefined)
+          el.style.transform = `scale(${vars.scale ?? 1}) translateY(${vars.y ?? 0}px)`;
+      };
+      if (typeof target === 'string') document.querySelectorAll(target).forEach(apply);
+      else if (target && target.nodeType) apply(target);
+      else if (target && typeof target.length === 'number') [...target].forEach(apply);
+      else if (target && typeof target === 'object') {
+        ['velX','velY'].forEach(k=>{ if (vars[k] !== undefined) target[k] = vars[k]; });
+        if (vars.onUpdate) vars.onUpdate();
+      }
+      if (vars.onComplete) setTimeout(vars.onComplete, 10);
+      return { kill(){} };
+    },
+    killTweensOf() {}
+  };
+}
+if (typeof confetti === 'undefined') window.confetti = function(){};
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 全域狀態
+// =====================================================================
+const APP_KEY = 'xmas-lottery2026-v3';
+try{localStorage.removeItem('xmas_lottery_v2');}catch(e){}
+let state = {
+  students: [],       // [{id, name}]
+  winners: [],        // [{id, name, prize, time, round}]
+  muted: false,
+};
+
+// 音頻上下文（延遲初始化）
+let audioCtx = null;
+
+// 球體動畫相關
+let sphere = {
+  points: [],
+  rotX: 0, rotY: 0,
+  velX: 0.004, velY: 0.008,
+  radius: 0,
+  animId: null,
+  isSpinning: false,
+  glowParticles: [],
+};
+let snowParticles = [];
+
+// GSAP tween 參考
+let spinTween = null;
+let isDrawing = false;
+
+// =====================================================================
+// localStorage 存取
+// =====================================================================
+function saveState() {
+  try {
+    localStorage.setItem(APP_KEY, JSON.stringify({
+      students: state.students,
+      winners: state.winners,
+      muted: state.muted,
+      prize: document.getElementById('prizeInput')?.value || '',
+      excludeWon: document.getElementById('excludeWon')?.checked !== false,
+    }));
+  } catch(e) { showToast('⚠️ 本機儲存失敗（空間不足或瀏覽器限制）'); }
+}
+
+function loadState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(APP_KEY) || '{}');
+    const cleanPerson = p => (p && typeof p === 'object' && String(p.id ?? '').trim() && String(p.name ?? '').trim())
+      ? { id: String(p.id).trim(), name: String(p.name).trim().slice(0, 40) } : null;
+    if (Array.isArray(d.students)) {
+      const seen = new Set();
+      state.students = d.students.map(cleanPerson).filter(p => p && !seen.has(p.id) && seen.add(p.id));
+    }
+    if (Array.isArray(d.winners)) {
+      state.winners = d.winners.map(w => {
+        const person = cleanPerson(w);
+        return person ? { ...person, prize: String(w.prize || '').slice(0, 60),
+          time: String(w.time || ''), round: Number(w.round) || 0 } : null;
+      }).filter(Boolean);
+    }
+    state.muted = !!d.muted;
+    if (typeof d.prize === 'string' && d.prize) document.getElementById('prizeInput').value = d.prize;
+    if (typeof d.excludeWon === 'boolean') document.getElementById('excludeWon').checked = d.excludeWon;
+  } catch(e) { /* 損壞資料以空名單啟動 */ }
+}
+
+// =====================================================================
+// 30 筆中性範例名單（學生01–學生30）
+const SAMPLE_DATA = Array.from({length:30},(_,i)=>[String(i+1).padStart(2,'0'),'學生'+String(i+1).padStart(2,'0')]);
+
+// =====================================================================
+// 雪花粒子
+// =====================================================================
+const snowCanvas = document.getElementById('snowCanvas');
+const snowCtx = snowCanvas.getContext('2d');
+
+function initSnow() {
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+  snowParticles = [];
+  const count = Math.min(120, Math.floor(window.innerWidth * window.innerHeight / 10000));
+  for (let i = 0; i < count; i++) {
+    snowParticles.push({
+      x: Math.random() * snowCanvas.width,
+      y: Math.random() * snowCanvas.height,
+      r: Math.random() * 3.5 + 0.8,
+      speedY: Math.random() * 0.6 + 0.2,
+      speedX: Math.random() * 0.4 - 0.2,
+      opacity: Math.random() * 0.5 + 0.15,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: Math.random() * 0.02 + 0.005,
+    });
+  }
+}
+
+function animateSnow() {
+  snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  snowParticles.forEach(p => {
+    p.wobble += p.wobbleSpeed;
+    p.x += p.speedX + Math.sin(p.wobble) * 0.3;
+    p.y += p.speedY;
+    if (p.y > snowCanvas.height + 10) { p.y = -10; p.x = Math.random() * snowCanvas.width; }
+    if (p.x < -10) p.x = snowCanvas.width + 10;
+    if (p.x > snowCanvas.width + 10) p.x = -10;
+
+    snowCtx.beginPath();
+    snowCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    snowCtx.fillStyle = `rgba(255,255,255,${p.opacity})`;
+    snowCtx.fill();
+    // 光暈
+    const grad = snowCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3);
+    grad.addColorStop(0, `rgba(200,230,255,${p.opacity * 0.4})`);
+    grad.addColorStop(1, 'rgba(200,230,255,0)');
+    snowCtx.beginPath();
+    snowCtx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2);
+    snowCtx.fillStyle = grad;
+    snowCtx.fill();
+  });
+  requestAnimationFrame(animateSnow);
+}
+
+// =====================================================================
+// 3D 星光球體
+// =====================================================================
+const sphereCanvas = document.getElementById('sphereCanvas');
+const sCtx = sphereCanvas.getContext('2d');
+
+// 聖誕節慶光點顏色
+const FESTIVE_COLORS = ['#FFD700','#FFA500','#C0392B','#E74C3C','#27AE60','#2ecc71','#FFFFFF','#A8D8EA'];
+
+function buildSpherePoints() {
+  const students = state.students;
+  sphere.points = [];
+  sphere.glowParticles = [];
+  if (!students.length) return;
+
+  sphere.points = [];
+  const N = students.length;
+  const phi = Math.PI * (3 - Math.sqrt(5)); // 黃金角
+
+  students.forEach((s, i) => {
+    const y = N === 1 ? 0 : 1 - (i / (N - 1)) * 2;
+    const radiusAtY = Math.sqrt(1 - y * y);
+    const theta = phi * i;
+    sphere.points.push({
+      x: Math.cos(theta) * radiusAtY,
+      y: y,
+      z: Math.sin(theta) * radiusAtY,
+      label: s.name,
+      id: s.id,
+      color: FESTIVE_COLORS[i % FESTIVE_COLORS.length],
+      baseSize: Math.random() * 1.5 + 1,
+    });
+  });
+
+  // 加入裝飾光點
+  sphere.glowParticles = [];
+  for (let i = 0; i < 50; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi2 = Math.acos(2 * Math.random() - 1);
+    sphere.glowParticles.push({
+      x: Math.sin(phi2) * Math.cos(theta),
+      y: Math.cos(phi2),
+      z: Math.sin(phi2) * Math.sin(theta),
+      color: FESTIVE_COLORS[Math.floor(Math.random() * FESTIVE_COLORS.length)],
+      size: Math.random() * 4 + 2,
+      pulse: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function resizeSphereCanvas() {
+  const size = Math.min(window.innerWidth, window.innerHeight) * 0.72;
+  sphereCanvas.width = size;
+  sphereCanvas.height = size;
+  sphere.radius = size / 2 * 0.88;
+}
+
+// 旋轉矩陣
+function rotatePoint(p, rx, ry) {
+  // 繞 X 軸
+  const cosX = Math.cos(rx), sinX = Math.sin(rx);
+  let y1 = p.y * cosX - p.z * sinX;
+  let z1 = p.y * sinX + p.z * cosX;
+  // 繞 Y 軸
+  const cosY = Math.cos(ry), sinY = Math.sin(ry);
+  let x2 = p.x * cosY + z1 * sinY;
+  let z2 = -p.x * sinY + z1 * cosY;
+  return { x: x2, y: y1, z: z2 };
+}
+
+function drawSphere() {
+  const W = sphereCanvas.width, H = sphereCanvas.height;
+  const cx = W / 2, cy = H / 2;
+  sCtx.clearRect(0, 0, W, H);
+
+  // 繪製球形輔助光圈
+  const grd = sCtx.createRadialGradient(cx, cy, sphere.radius * 0.1, cx, cy, sphere.radius * 1.1);
+  grd.addColorStop(0, 'rgba(255,215,0,0.03)');
+  grd.addColorStop(0.7, 'rgba(255,165,0,0.05)');
+  grd.addColorStop(1, 'rgba(255,215,0,0)');
+  sCtx.beginPath();
+  sCtx.arc(cx, cy, sphere.radius * 1.1, 0, Math.PI * 2);
+  sCtx.fillStyle = grd;
+  sCtx.fill();
+
+  if (!sphere.points.length) {
+    sCtx.font = '500 1rem 微軟正黑體,sans-serif';
+    sCtx.fillStyle = 'rgba(255,255,255,0.3)';
+    sCtx.textAlign = 'center';
+    sCtx.fillText('請在設定中匯入學生名單', cx, cy);
+    return;
+  }
+
+  const time = Date.now() * 0.001;
+
+  // 收集並排序（景深）
+  const allPts = sphere.points.map(p => {
+    const r = rotatePoint(p, sphere.rotX, sphere.rotY);
+    return { ...r, label: p.label, id: p.id, color: p.color, baseSize: p.baseSize };
+  });
+
+  // 裝飾光點
+  const glowPts = sphere.glowParticles.map(p => {
+    const r = rotatePoint(p, sphere.rotX, sphere.rotY);
+    return { ...r, color: p.color, size: p.size, pulse: p.pulse };
+  });
+
+  // 合併排序（後面先畫）
+  const allRender = [...allPts.map(p => ({...p, type:'name'})),
+                     ...glowPts.map(p => ({...p, type:'glow'}))];
+  allRender.sort((a, b) => a.z - b.z);
+
+  allRender.forEach(p => {
+    const scale = (p.z + 1.3) / 2.3;
+    const screenX = cx + p.x * sphere.radius;
+    const screenY = cy + p.y * sphere.radius;
+    const alpha = Math.max(0.05, scale * 0.9);
+
+    if (p.type === 'glow') {
+      const pulseFactor = 1 + 0.3 * Math.sin(time * 2 + p.pulse);
+      const r = p.size * scale * pulseFactor;
+      const g = sCtx.createRadialGradient(screenX, screenY, 0, screenX, screenY, r * 2.5);
+      g.addColorStop(0, p.color + 'FF');
+      g.addColorStop(0.4, p.color + '80');
+      g.addColorStop(1, p.color + '00');
+      sCtx.beginPath();
+      sCtx.arc(screenX, screenY, r * 2.5, 0, Math.PI * 2);
+      sCtx.fillStyle = g;
+      sCtx.globalAlpha = alpha * 0.8;
+      sCtx.fill();
+      sCtx.globalAlpha = 1;
+    } else {
+      const fontSize = Math.max(8, Math.min(14, (10 + scale * 6)));
+      sCtx.globalAlpha = alpha;
+      sCtx.font = `${scale > 0.7 ? '600' : '400'} ${fontSize}px 微軟正黑體,sans-serif`;
+      sCtx.fillStyle = p.color;
+      sCtx.textAlign = 'center';
+      sCtx.textBaseline = 'middle';
+      // 後面的文字加一點發光
+      if (scale > 0.75) {
+        sCtx.shadowColor = p.color;
+        sCtx.shadowBlur = scale * 8;
+      }
+      sCtx.fillText(p.label, screenX, screenY);
+      sCtx.shadowBlur = 0;
+      sCtx.globalAlpha = 1;
+    }
+  });
+}
+
+function animateSphere() {
+  sphere.rotX += sphere.velX;
+  sphere.rotY += sphere.velY;
+  drawSphere();
+  sphere.animId = requestAnimationFrame(animateSphere);
+}
+
+// =====================================================================
+// Web Audio API 音效合成
+// =====================================================================
+function getAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { audioCtx = new AC(); } catch(e) { return null; }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+  return audioCtx;
+}
+
+// 鈴鐺音符頻率（五聲音階）
+const BELL_NOTES = [523.25, 659.25, 783.99, 1046.5, 1318.5, 659.25, 880, 1174.66];
+
+function playNote(freq, startTime, duration, vol = 0.15, type = 'sine') {
+  if (state.muted) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.01);
+}
+
+// 八音盒旋轉滴答聲（抽獎中）
+let bellInterval = null;
+let bellStep = 0;
+function startSpinSound() {
+  if (state.muted) return;
+  bellStep = 0;
+  let speed = 180; // ms
+  function tick() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    playNote(BELL_NOTES[bellStep % BELL_NOTES.length], t, 0.25, 0.12, 'sine');
+    if (Math.random() > 0.6) playNote(BELL_NOTES[(bellStep+2) % BELL_NOTES.length] * 2, t + 0.05, 0.15, 0.06, 'triangle');
+    bellStep++;
+    speed = Math.max(60, speed - 8);
+    bellInterval = setTimeout(tick, speed);
+  }
+  tick();
+}
+
+function stopSpinSound() {
+  if (bellInterval) { clearTimeout(bellInterval); bellInterval = null; }
+}
+
+// 揭曉和弦鐘聲
+function playCelebrationChord() {
+  if (state.muted) return;
+  const ctx = getAudioCtx();
+  const t = ctx.currentTime;
+  // 歡快聖誕和弦
+  const chord = [523.25, 659.25, 783.99, 1046.5];
+  chord.forEach((freq, i) => {
+    playNote(freq, t + i * 0.08, 1.5, 0.15, 'sine');
+    playNote(freq * 2, t + i * 0.08 + 0.2, 0.8, 0.07, 'triangle');
+  });
+  // 裝飾音型
+  const melody = [1046.5, 1174.66, 1318.5, 1567.98, 1318.5, 1174.66, 1046.5];
+  melody.forEach((freq, i) => {
+    playNote(freq, t + 0.6 + i * 0.12, 0.3, 0.1, 'sine');
+  });
+}
+
+// =====================================================================
+// 彩帶噴射
+// =====================================================================
+function launchConfetti() {
+  const duration = 3500;
+  const end = Date.now() + duration;
+  const colors = ['#FFD700', '#FFA500', '#C0392B', '#E74C3C', '#FFFFFF', '#27AE60', '#F1C40F'];
+
+  function frame() {
+    confetti({ particleCount: 5, angle: 60, spread: 65, origin: { x: 0, y: 0.6 }, colors, gravity: 0.9, scalar: 1.1 });
+    confetti({ particleCount: 5, angle: 120, spread: 65, origin: { x: 1, y: 0.6 }, colors, gravity: 0.9, scalar: 1.1 });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  }
+  frame();
+
+  // 爆炸噴射
+  setTimeout(() => {
+    confetti({ particleCount: 100, spread: 90, origin: { x: 0.1, y: 0.4 }, colors, gravity: 0.8, scalar: 1.2 });
+    confetti({ particleCount: 100, spread: 90, origin: { x: 0.9, y: 0.4 }, colors, gravity: 0.8, scalar: 1.2 });
+  }, 100);
+}
+
+// =====================================================================
+// 抽獎核心邏輯
+// =====================================================================
+function getAvailableStudents() {
+  const seen = new Set();
+  const unique = state.students.filter(s => !seen.has(s.id) && seen.add(s.id));
+  if (!document.getElementById('excludeWon').checked) return unique;
+  const wonSet = new Set(state.winners.map(w => w.id));
+  return unique.filter(s => !wonSet.has(s.id));
+}
+
+function pickWinners(count) {
+  const pool = getAvailableStudents();
+  if (!pool.length) return [];
+  const winners = [];
+  const used = new Set();
+  const actualCount = Math.min(count, pool.length);
+  while (winners.length < actualCount) {
+    const idx = Math.floor(Math.random() * pool.length);
+    if (!used.has(idx)) {
+      used.add(idx);
+      winners.push(pool[idx]);
+    }
+  }
+  return winners;
+}
+
+function createWinCard(student, prizeLabel, rank, total, delay) {
+  const card = document.createElement('div');
+  card.className = 'winCard';
+  const isTree = rank % 2 === 0;
+  const svgId = isTree ? 'xmas-tree' : 'snowflake';
+
+  card.innerHTML = `
+    <svg class="svgBadge"><use href="#${svgId}"/></svg>
+    <div class="cardPrize">🎁 ${escapeHtml(prizeLabel)}</div>
+    <div class="cardId">${escapeHtml(student.id)}</div>
+    <div class="cardName">${escapeHtml(student.name)}</div>
+    ${total > 1 ? `<div class="cardRank">第 ${rank} / ${total} 位得獎者</div>` : ''}
+  `;
+
+  document.getElementById('cardsContainer').appendChild(card);
+
+  // GSAP 彈性彈出
+  gsap.to(card, {
+    opacity: 1,
+    scale: 1,
+    duration: 0.7,
+    delay: delay,
+    ease: 'back.out(1.7)',
+  });
+
+  // 卡片輕柔浮動
+  gsap.to(card, {
+    y: -8,
+    duration: 2.5,
+    delay: delay + 0.7,
+    yoyo: true,
+    repeat: -1,
+    ease: 'sine.inOut',
+  });
+
+  return card;
+}
+
+function clearCards() {
+  const container = document.getElementById('cardsContainer');
+  const cards = container.querySelectorAll('.winCard');
+  if (!cards.length) { container.innerHTML = ''; return; }
+  gsap.to(cards, {
+    opacity: 0, scale: 0.5, y: 30,
+    duration: 0.4, stagger: 0.05,
+    ease: 'power2.in',
+    onComplete: () => { container.innerHTML = ''; }
+  });
+}
+
+async function doDraw() {
+  if (isDrawing) return;
+
+  if (!state.students.length) {
+    showToast('⚠️ 請先在「⚙️ 設定」匯入名單（或載入範例）');
+    openDrawer();
+    return;
+  }
+  const pool = getAvailableStudents();
+  if (!pool.length) {
+    showToast('⚠️ 可抽人數為 0：所有人都已中獎，請重置中獎紀錄或取消「排除已中獎者」');
+    return;
+  }
+
+  const requested = parseInt(document.getElementById('countSelect').value, 10) || 1;
+  const count = Math.min(requested, pool.length);
+  if (count < requested) showToast(`可抽人數只有 ${pool.length} 位，本輪抽 ${count} 位`);
+  const prize = document.getElementById('prizeInput').value.trim() || '聖誕驚喜獎';
+
+  isDrawing = true;
+  document.getElementById('drawBtn').disabled = true;
+  try {
+
+  // 清除舊卡片
+  clearCards();
+
+  // 聚光效果
+  gsap.to('#spotlight', { opacity: 1, duration: 0.5 });
+
+  // 顯示旋轉指示器
+  const indicator = document.getElementById('spinningIndicator');
+  gsap.to(indicator, { opacity: 1, scale: 1.1, duration: 0.3 });
+  gsap.to(indicator, { scale: 1, duration: 0.5, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+  // 播放旋轉音效
+  startSpinSound();
+
+  // 加速旋轉動畫
+  const spinProxy = { velX: sphere.velX, velY: sphere.velY };
+  spinTween = gsap.to(spinProxy, {
+    velX: 0.08,
+    velY: 0.15,
+    duration: 1.2,
+    ease: 'power2.in',
+    onUpdate() {
+      sphere.velX = spinProxy.velX;
+      sphere.velY = spinProxy.velY;
+    }
+  });
+
+  // 金色光暈殘影效果（canvas overlay）
+  const overlayCanvas = document.createElement('canvas');
+  overlayCanvas.style.cssText = `position:fixed;inset:0;width:100%;height:100%;z-index:17;pointer-events:none;`;
+  document.body.appendChild(overlayCanvas);
+  overlayCanvas.width = window.innerWidth;
+  overlayCanvas.height = window.innerHeight;
+  const oCtx = overlayCanvas.getContext('2d');
+
+  let glowOpacity = 0;
+  let glowAnim = true;
+  function drawGlow() {
+    if (!glowAnim) return;
+    oCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    glowOpacity = Math.min(0.35, glowOpacity + 0.015);
+    const cx = overlayCanvas.width / 2, cy = overlayCanvas.height / 2;
+    const r = Math.min(cx, cy) * 0.65;
+    const g = oCtx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+    g.addColorStop(0, `rgba(255,215,0,${glowOpacity})`);
+    g.addColorStop(0.5, `rgba(255,165,0,${glowOpacity * 0.4})`);
+    g.addColorStop(1, 'rgba(255,165,0,0)');
+    oCtx.beginPath(); oCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    oCtx.fillStyle = g; oCtx.fill();
+    requestAnimationFrame(drawGlow);
+  }
+  drawGlow();
+
+  // 2.5 秒後減速定格揭曉
+  await new Promise(r => setTimeout(r, 2500));
+
+  // 選出中獎者
+  const winners = pickWinners(count);
+
+  // 停止音效
+  stopSpinSound();
+
+  // 減速停止
+  gsap.to(spinProxy, {
+    velX: 0.001, velY: 0.002,
+    duration: 1.0,
+    ease: 'power3.out',
+    onUpdate() {
+      sphere.velX = spinProxy.velX;
+      sphere.velY = spinProxy.velY;
+    }
+  });
+
+  await new Promise(r => setTimeout(r, 600));
+
+  // 移除光暈
+  glowAnim = false;
+  gsap.to(overlayCanvas, { opacity: 0, duration: 0.4, onComplete: () => overlayCanvas.remove() });
+
+  // 隱藏指示器
+  gsap.killTweensOf(indicator);
+  gsap.to(indicator, { opacity: 0, duration: 0.3 });
+
+  // 播放慶祝音效 & 彩帶
+  playCelebrationChord();
+  launchConfetti();
+
+  // 顯示中獎卡片
+  winners.forEach((w, i) => {
+    createWinCard(w, prize, i + 1, winners.length, i * 0.18);
+  });
+
+  // 記錄中獎
+  const now = new Date().toLocaleString('zh-TW');
+  winners.forEach((w, i) => {
+    state.winners.push({ id: w.id, name: w.name, prize, time: now, round: state.winners.length + 1 });
+  });
+  saveState();
+  updateStats();
+
+  // 淡化聚光（保留一點）
+  gsap.to('#spotlight', { opacity: 0.3, duration: 1.0 });
+
+  } catch (err) {
+    stopSpinSound();
+    showToast('⚠️ 抽獎動畫發生錯誤，已恢復可操作狀態');
+  } finally {
+    // 解鎖抽獎按鈕
+    setTimeout(() => {
+      isDrawing = false;
+      document.getElementById('drawBtn').disabled = false;
+    }, 1000);
+  }
+}
+
+// =====================================================================
+// 統計更新
+// =====================================================================
+function updateStats() {
+  const total = state.students.length;
+  const rosterIds = new Set(state.students.map(s => s.id));
+  const won = new Set(state.winners.map(w => w.id).filter(id => rosterIds.has(id))).size;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('availCount').textContent = getAvailableStudents().length;
+  document.getElementById('wonCount').textContent = won;
+}
+
+// =====================================================================
+// 設定抽屜
+// =====================================================================
+function openDrawer() {
+  document.getElementById('settingsDrawer').classList.add('open');
+  document.getElementById('nameListArea').focus();
+  document.getElementById('drawerOverlay').classList.add('show');
+}
+function closeDrawer() {
+  document.getElementById('settingsDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('show');
+}
+
+function parsePaste(text) {
+  const result = [];
+  const seen = new Set();
+  let autoId = 1;
+  text.split(/\r?\n/).forEach(line => {
+    if (!line.trim()) return;
+    const parts = line.trim().split(/	|,|;|  +/).map(p => p.trim()).filter(Boolean);
+    if (!parts.length || /^(編號|班級座號|座號|id)$/i.test(parts[0])) return;
+    let id, name;
+    if (parts.length >= 2) { id = parts[0]; name = parts.slice(1).join(' '); }
+    else { name = parts[0]; id = String(autoId).padStart(2, '0'); }
+    autoId++;
+    id = id.slice(0, 30); name = name.slice(0, 40);
+    if (!id || !name || seen.has(id)) return;   // 重複編號只保留第一筆，避免重複抽中
+    seen.add(id);
+    result.push({ id, name });
+  });
+  return result.slice(0, 3000);
+}
+
+function importNames() {
+  const text = document.getElementById('nameListArea').value;
+  const parsed = parsePaste(text);
+  if (!parsed.length) {
+    document.getElementById('importStatus').textContent = '⚠️ 未能解析任何資料：每行「編號 Tab 姓名」或只寫姓名';
+    document.getElementById('importStatus').style.color = '#e74c3c';
+    return;
+  }
+  const rosterChanged = JSON.stringify(state.students) !== JSON.stringify(parsed);
+  state.students = parsed;
+  if (rosterChanged && state.winners.length &&
+      confirm('名單已變更，是否一併清除舊的中獎紀錄？')) state.winners = [];
+  saveState();
+  buildSpherePoints();
+  updateStats();
+  document.getElementById('importStatus').textContent = `✅ 成功匯入 ${parsed.length} 位學生`;
+  document.getElementById('importStatus').style.color = '#2ecc71';
+  showToast(`✅ 已匯入 ${parsed.length} 位學生名單！`);
+}
+
+function loadSample() {
+  const text = SAMPLE_DATA.map(([id, name]) => `${id}\t${name}`).join('\n');
+  document.getElementById('nameListArea').value = text;
+  document.getElementById('importStatus').textContent = '📋 已載入 30 筆範例（學生01–學生30），請點「匯入名單」';
+  document.getElementById('importStatus').style.color = '#FFD700';
+}
+
+// =====================================================================
+// 中獎名單彈窗
+// =====================================================================
+function openResultsModal() {
+  const modal = document.getElementById('resultsModal');
+  const table = document.getElementById('resultsTable');
+  modal.classList.add('show');
+
+  if (!state.winners.length) {
+    table.innerHTML = '<div style="color:rgba(255,255,255,0.4);text-align:center;padding:30px;">尚無中獎紀錄</div>';
+    return;
+  }
+
+  table.innerHTML = state.winners.map((w, i) => `
+    <div class="resultItem">
+      <span class="rNo">${i + 1}</span>
+      <span class="rPrize">${escapeHtml(w.prize)}</span>
+      <span class="rId">${escapeHtml(w.id)}</span>
+      <span class="rName">${escapeHtml(w.name)}</span>
+      <span style="color:rgba(255,255,255,0.3);font-size:0.72rem;margin-left:auto;">${escapeHtml(w.time)}</span>
+    </div>
+  `).join('');
+}
+
+function closeResultsModal() {
+  document.getElementById('resultsModal').classList.remove('show');
+}
+
+async function copyResults() {
+  if (!state.winners.length) { showToast('尚無中獎紀錄可複製'); return; }
+  const text = state.winners.map(w => `${w.prize}	${w.id}	${w.name}	${w.time}`).join('\n');
+  try { await navigator.clipboard.writeText(text); showToast('📋 已複製到剪貼簿！'); }
+  catch(e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('📋 已複製到剪貼簿！'); }
+    catch(_) { showToast('⚠️ 複製失敗，請改用匯出 CSV'); }
+    ta.remove();
+  }
+}
+
+function exportCsv() {
+  if (!state.winners.length) { showToast('尚無中獎紀錄可匯出'); return; }
+  const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const BOM = '\uFEFF';
+  const header = '名次,獎項,班級座號,姓名,時間\n';
+  const rows = state.winners.map((w, i) => [i+1, csvCell(w.prize), csvCell(w.id), csvCell(w.name), csvCell(w.time)].join(',')).join('\n');
+  const csv = BOM + header + rows;
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `聖誕抽獎中獎名單_${new Date().toLocaleDateString('zh-TW').replace(/\//g,'-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📊 CSV 已下載！');
+}
+
+// =====================================================================
+// Toast 提示
+// =====================================================================
+let toastTimer = null;
+function showToast(msg, duration = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// =====================================================================
+// 重置/清除
+// =====================================================================
+function resetWon() {
+  if (!confirm('⚠️ 確定要重置所有中獎紀錄？\n此操作無法復原。')) return;
+  state.winners = [];
+  saveState();
+  updateStats();
+  clearCards();
+  gsap.to('#spotlight', { opacity: 0, duration: 0.5 });
+  showToast('✅ 中獎紀錄已重置');
+}
+
+function clearAll() {
+  if (!confirm('⚠️ 確定要清除所有資料（包含學生名單與中獎紀錄）？')) return;
+  if (!confirm('再次確認：所有資料將永久清除！')) return;
+  state.students = [];
+  state.winners = [];
+  saveState();
+  buildSpherePoints();
+  updateStats();
+  clearCards();
+  gsap.to('#spotlight', { opacity: 0, duration: 0.5 });
+  document.getElementById('nameListArea').value = '';
+  document.getElementById('importStatus').textContent = '';
+  showToast('🗑️ 所有資料已清除');
+}
+
+// =====================================================================
+// 視窗大小調整
+// =====================================================================
+let resizeTimer = null;
+function handleResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { resizeSphereCanvas(); initSnow(); }, 150);
+}
+
+// =====================================================================
+// 初始化
+// =====================================================================
+function init() {
+  loadState();
+  resizeSphereCanvas();
+  buildSpherePoints();
+  initSnow();
+  updateStats();
+
+  // 開始動畫
+  animateSnow();
+  animateSphere();
+
+  // 事件綁定
+  document.getElementById('drawBtn').addEventListener('click', () => {
+    // 初始化音頻（需要用戶互動）
+    try { getAudioCtx().resume(); } catch(e) {}
+    doDraw();
+  });
+
+  document.getElementById('settingsBtn').addEventListener('click', openDrawer);
+  document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+  document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
+  document.getElementById('importBtn').addEventListener('click', importNames);
+  document.getElementById('loadSampleBtn').addEventListener('click', loadSample);
+  document.getElementById('resetWonBtn').addEventListener('click', resetWon);
+  document.getElementById('clearAllBtn').addEventListener('click', clearAll);
+
+  document.getElementById('muteBtn').addEventListener('click', () => {
+    state.muted = !state.muted;
+    saveState();
+    document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔔';
+    showToast(state.muted ? '🔇 音效已關閉' : '🔔 音效已開啟');
+  });
+
+  document.getElementById('viewResultsBtn').addEventListener('click', openResultsModal);
+  document.getElementById('closeModal').addEventListener('click', closeResultsModal);
+  document.getElementById('resultsModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('resultsModal')) closeResultsModal();
+  });
+  document.getElementById('copyResultsBtn').addEventListener('click', copyResults);
+  document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+  document.getElementById('prizeInput').addEventListener('input', () => {
+    const v = document.getElementById('prizeInput').value || '恭喜所有得獎者';
+    document.getElementById('prizeLabel').textContent = `— ${v} —`;
+  });
+
+  document.getElementById('excludeWon').addEventListener('change', () => { updateStats(); saveState(); });
+  document.getElementById('prizeInput').addEventListener('change', saveState);
+  document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔔';
+  document.getElementById('prizeLabel').textContent =
+    '— ' + (document.getElementById('prizeInput').value || '恭喜所有得獎者') + ' —';
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    closeDrawer(); closeResultsModal();
+  });
+
+  // 點擊空白處關閉中獎卡片
+  document.getElementById('cardsContainer').addEventListener('click', e => {
+    if (e.target === document.getElementById('cardsContainer')) {
+      clearCards();
+      gsap.to('#spotlight', { opacity: 0, duration: 0.5 });
+    }
+  });
+
+  window.addEventListener('resize', handleResize);
+
+  // 如果有既有資料，顯示提示
+  if (state.students.length) {
+    setTimeout(() => showToast(`📋 已從本機載入 ${state.students.length} 位學生名單`, 3000), 500);
+  } else {
+    setTimeout(() => showToast('💡 點右上角「⚙️ 設定」貼上名單，或先載入範例試玩', 4000), 800);
+  }
+}
+
+// =====================================================================
+// 啟動
+// =====================================================================
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
