@@ -66,7 +66,7 @@ window.TOOLS = [
     keywords: "防災 自然 避難 地震 演練 徽章 題庫 自訂 保存" },
   { id: "money-payment-game", name: "付錢小高手（互動教案）", category: "mathlife",
     icon: "wallet", fallback: "👛", year: 2025, path: "tools/money-payment-game/",
-    desc: "兩關錢幣互動教案：比較兩種付法總額，與從錢包湊出剛好金額；題目與金額可自訂並保存在本機，響應式版面適合投影操作，內含回中央頁連結。",
+    desc: "三關錢幣互動教案：比大小、湊金額與找零錢；題目與金額可自訂並保存在本機，響應式版面適合投影操作，內含回中央頁連結。",
     features: ["題目可自訂", "本機保存", "響應式"],
     keywords: "數學 錢幣 付錢 金額 錢包 題目 自訂 保存 投影" },
   { id: "food-menu", name: "輕鬆點餐系統", category: "mathlife",
@@ -76,7 +76,7 @@ window.TOOLS = [
     keywords: "點餐 菜單 訂單 結帳 生活 價格 自訂 保存 列印" },
   { id: "school-tools", name: "活動與行政數位工具中控台", category: "admin",
     icon: "landmark", fallback: "🏫", year: 2026, path: "tools/school-tools/",
-    desc: "校園行政與舞台工具子中控台：聖誕抽獎、大螢幕 QR Code 宣導看板、舞台活動倒數計時器；抽獎名單與看板內容可自訂並保存在本機，響應式版面，內含回中央頁連結。",
+    desc: "校園行政與舞台工具子中控台：聖誕抽獎、大螢幕 QR Code 宣導看板、舞台活動倒數計時器、課程資訊大螢幕看板；抽獎名單與看板內容可自訂並保存在本機，響應式版面，內含回中央頁連結。",
     features: ["名單可自訂", "本機保存", "大螢幕"],
     keywords: "行政 抽獎 QR 看板 計時器 舞台 活動 名單 自訂 保存" }
 ];
